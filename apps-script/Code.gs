@@ -17,11 +17,7 @@ function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureSheet_(ss, Q_SHEET, Q_HEAD);
   ensureSheet_(ss, L_SHEET, L_HEAD);
-  if (!PropertiesService.getScriptProperties().getProperty('CLUB_PASS')) {
-    Logger.log('스크립트 속성에 CLUB_PASS(모임 암호)를 넣어 주세요.');
-  } else {
-    Logger.log('준비 완료');
-  }
+  Logger.log('준비 완료' + (PropertiesService.getScriptProperties().getProperty('CLUB_PASS') ? ' (모임 암호 사용)' : ' (암호 없이 누구나 질문 가능)'));
 }
 
 function ensureSheet_(ss, name, head) {
@@ -59,9 +55,9 @@ function handle_(b) {
   var fails = +(cache.get('passfail') || 0);
   if (fails >= FAIL_LIMIT) return fail_('BUSY', '암호가 여러 번 틀려서 잠시 막아 두었어요. 10분 뒤 다시 시도해 주세요.');
 
+  // CLUB_PASS를 비워 두면 누구나 바로 질문을 보고 쓸 수 있다. 값을 넣으면 암호를 묻는다.
   var pass = PropertiesService.getScriptProperties().getProperty('CLUB_PASS');
-  if (!pass) return fail_('BUSY', '서버에 모임 암호가 아직 설정되지 않았어요. 진행자에게 알려 주세요.');
-  if (typeof b.pass !== 'string' || b.pass !== pass) {
+  if (pass && (typeof b.pass !== 'string' || b.pass !== pass)) {
     cache.put('passfail', String(fails + 1), FAIL_WINDOW);
     return fail_('BAD_PASS', '모임 암호가 맞지 않아요.');
   }
@@ -73,7 +69,13 @@ function handle_(b) {
 
   switch (b.action) {
     case 'list': return list_(b, owner);
-    case 'add': return withLock_(function () { return add_(b, owner); });
+    case 'add':
+      // 한 기기에서 10분에 질문 10개까지 (도배 방지)
+      var key = 'add:' + owner, n = +(cache.get(key) || 0);
+      if (n >= 10) return fail_('BUSY', '질문을 너무 빨리 올리고 있어요. 10분 뒤 다시 올려 주세요.');
+      var res = withLock_(function () { return add_(b, owner); });
+      if (res.ok) cache.put(key, String(n + 1), 600);
+      return res;
     case 'edit': return withLock_(function () { return edit_(b, owner); });
     case 'delete': return withLock_(function () { return del_(b, owner); });
     case 'like': return withLock_(function () { return like_(b, owner); });

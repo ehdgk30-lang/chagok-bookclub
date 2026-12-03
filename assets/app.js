@@ -88,6 +88,8 @@ async function fetchJSON(url) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
+// 암호 칸이 필요한가: 서버가 암호를 요구했고 아직 저장된 암호가 없을 때
+const gated = () => !!API && LS.get('bc:needpass') === '1' && !LS.get('bc:pass');
 async function api(action, data = {}, pass = LS.get('bc:pass', '')) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 10000);
@@ -99,7 +101,9 @@ async function api(action, data = {}, pass = LS.get('bc:pass', '')) {
     });
     const j = await r.json();
     if (!j || typeof j !== 'object') throw new Error('bad');
-    if (!j.ok && j.code === 'BAD_PASS') LS.del('bc:pass');
+    // 서버에 모임 암호가 설정돼 있을 때만 BAD_PASS가 온다. 그때부터 암호 칸을 보여준다.
+    if (!j.ok && j.code === 'BAD_PASS') { LS.del('bc:pass'); LS.set('bc:needpass', '1'); }
+    else if (j.ok) LS.del('bc:needpass');
     if (!j.ok && typeof j.message !== 'string') j.message = '요청을 처리하지 못했어요.';
     return j;
   } catch (e) {
@@ -149,7 +153,7 @@ function renderHome() {
       ${big ? `<h2>${esc(b.title)}</h2>` : `<h3 style="margin-top:6px">${esc(b.title)}</h3>`}
       <p class="au">${esc(b.author)}</p>
       <div class="row">${big ? `<span class="dd">${dday(inf.m.date, t)}</span>` : ''}<span><b>${esc(whenText(inf.m))}</b>${!big && inf.m.date ? ' · ' + dday(inf.m.date, t) : ''}</span></div>
-      <div class="row"><span>${inf.i + 1}/${inf.total}회차</span><span>이번 범위 <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span>${inf.m.place ? `<span>장소 <b>${esc(inf.m.place)}</b></span>` : ''}${big && API && LS.get('bc:pass') ? `<span id="qn-${esc(b.id)}"></span>` : ''}</div>
+      <div class="row"><span>${inf.i + 1}/${inf.total}회차</span><span>이번 범위 <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span>${inf.m.place ? `<span>장소 <b>${esc(inf.m.place)}</b></span>` : ''}${big && API && !gated() ? `<span id="qn-${esc(b.id)}"></span>` : ''}</div>
       ${big ? '<span class="go">토론 페이지 열기 →</span>' : ''}
     </a>`;
   };
@@ -225,7 +229,7 @@ async function openBook(id) {
   paintLevel();
   paintClock();
   setupObservers();
-  if (API && LS.get('bc:pass')) loadQs(false);
+  if (API && !gated()) loadQs(false);
   timers.add(setInterval(() => { if (document.visibilityState === 'visible' && S && !S.editing) loadQs(true); }, 60000));
 }
 function notFound(msg) {
@@ -523,7 +527,7 @@ function renderScenes() {
 
 /* ---------- 토론 질문 ---------- */
 const samples = () => (S.B.sampleQuestions || []).map((q, i) => ({ id: 'ex' + i, part: q.part, question: q.text, name: '', sample: true, likes: 0, createdAt: '' }));
-const serverOn = () => !!API && !!LS.get('bc:pass');
+const serverOn = () => !!API && !gated();
 function mainList() { return serverOn() && S.QD.length ? S.QD : samples(); }
 const sortQ = (a, b) => (b.likes || 0) - (a.likes || 0) || String(a.createdAt).localeCompare(String(b.createdAt));
 function deck() {
@@ -551,7 +555,7 @@ function renderTalk() {
   const edTa = body.querySelector('.ed [data-f=q]'), edSel = body.querySelector('.ed [data-f=part]');
   const keep = S.editing && edTa ? { q: edTa.value, part: edSel.value, focus: document.activeElement === edTa } : null;
   const frag = document.createDocumentFragment();
-  if (API && !LS.get('bc:pass')) {
+  if (gated()) {
     const inp = h('input', { type: 'password', id: 'passIn', autocomplete: 'current-password', 'aria-label': '모임 암호', placeholder: '모임 암호' });
     frag.append(h('div', { class: 'gate' },
       h('h3', { style: 'margin:0;font:700 19px/1.3 "Nanum Myeongjo",serif', text: '모임 암호를 입력하면 질문을 볼 수 있어요' }),
@@ -748,7 +752,7 @@ async function copyQs(btn) {
 /* 질문 쓰기 */
 function openWrite() {
   if (!API) return;
-  if (!LS.get('bc:pass')) { $('talk').scrollIntoView({ block: 'start' }); setTimeout(() => $('passIn')?.focus(), 300); return; }
+  if (gated()) { $('talk').scrollIntoView({ block: 'start' }); setTimeout(() => $('passIn')?.focus(), 300); return; }
   closeSheet();
   $('wsheet').classList.add('open'); $('bd2').classList.add('open'); document.body.classList.add('locked');
   $('werr').textContent = '';
