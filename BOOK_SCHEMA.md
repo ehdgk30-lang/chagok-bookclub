@@ -7,7 +7,7 @@
 
 ```json
 {
-  "club": "차곡차곡 독서모임",
+  "club": "차곡차곡 BOOK CLUB",
   "books": [
     {
       "id": "crime-and-punishment",

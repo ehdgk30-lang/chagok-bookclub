@@ -1,4 +1,4 @@
-/* 차곡차곡 독서모임 토론 페이지
+/* 차곡차곡 BOOK CLUB 토론 페이지
    책 데이터(books/*.json) → 화면. 질문은 Apps Script 웹 앱(config.js의 API_URL)과 주고받는다.
    서버·JSON에서 온 질문 문자열은 textContent로만 넣는다. */
 'use strict';
@@ -158,7 +158,7 @@ function renderHome() {
     </a>`;
   };
   app.innerHTML = `<div class="band home"><div class="wrap">
-    <h1 class="club"><img src="icons/books.svg" alt="" width="64" height="64">${esc(IDX.club)}</h1>
+    ${clubTitle(IDX.club)}
     <p class="lede" style="margin-bottom:24px">읽고 있는 책을 골라 주세요.</p>
     ${cur.map((b) => card(b, true)).join('')}
     ${upcoming.length ? `<div class="secl">다가오는 모임</div>${upcoming.map((b) => card(b, false)).join('')}` : ''}
@@ -177,6 +177,13 @@ function renderHome() {
     if (c && Array.isArray(c.items)) el.textContent = `질문 ${c.items.length}개`;
     api('list', { book: b.id }).then((j) => { if (j.ok && el.isConnected) { el.textContent = `질문 ${j.items.length}개`; LS.setJ(`bc:${b.id}:qcache`, { at: Date.now(), items: j.items }); } });
   }
+}
+// "차곡차곡 BOOK CLUB" → 작은 영문 BOOK CLUB 위에 큰 차곡차곡
+function clubTitle(club) {
+  const m = String(club || '').match(/^(.*?)\s*(BOOK CLUB)$/i);
+  const img = '<img src="icons/books.svg" alt="" width="64" height="64">';
+  if (!m || !m[1]) return `<h1 class="club">${img}${esc(club)}</h1>`;
+  return `<h1 class="club">${img}<span><small class="eyebrow">${esc(m[2])}</small>${esc(m[1])}</span></h1>`;
 }
 function progressLabel(B, v) {
   if (!B || !B.progress) return v + '단계';

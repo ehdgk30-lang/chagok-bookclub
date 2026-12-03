@@ -238,7 +238,8 @@ body.locked{overflow:hidden}
 
 /* 첫 화면 */
 .home h1{margin-bottom:4px}
-.club{display:flex;align-items:center;gap:.3em}.club img{width:1.3em;height:1.3em;flex:none;margin-top:-.1em}
+.club{display:flex;align-items:center;gap:.3em}.club span{display:flex;flex-direction:column}
+.eyebrow{font:700 clamp(12px,1.4vw,15px)/1 "Noto Sans KR",sans-serif;letter-spacing:.32em;color:var(--accent);margin:0 0 .45em .1em}.club img{width:1.3em;height:1.3em;flex:none;margin-top:-.1em}
 .bk{display:block;text-decoration:none;color:inherit;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:20px 22px;margin-bottom:16px}
 .bk h2,.bk h3{margin:0}
 .bk h3{font:700 22px/1.25 "Nanum Myeongjo",serif}

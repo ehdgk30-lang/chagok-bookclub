@@ -1,5 +1,5 @@
 /**
- * 차곡차곡 독서모임 질문 API (Google Apps Script 웹 앱)
+ * 차곡차곡 BOOK CLUB 질문 API (Google Apps Script 웹 앱)
  * 배포 방법은 apps-script/README.md 를 보세요.
  * 모임 암호는 코드에 적지 않고 "프로젝트 설정 → 스크립트 속성"의 CLUB_PASS 에 넣습니다.
  */
