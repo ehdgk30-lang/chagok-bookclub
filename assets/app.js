@@ -158,7 +158,7 @@ function renderHome() {
     </a>`;
   };
   app.innerHTML = `<div class="band home"><div class="wrap">
-    <h1>${esc(IDX.club)}</h1>
+    <h1 class="club"><img src="icons/books.svg" alt="" width="64" height="64">${esc(IDX.club)}</h1>
     <p class="lede" style="margin-bottom:24px">읽고 있는 책을 골라 주세요.</p>
     ${cur.map((b) => card(b, true)).join('')}
     ${upcoming.length ? `<div class="secl">다가오는 모임</div>${upcoming.map((b) => card(b, false)).join('')}` : ''}

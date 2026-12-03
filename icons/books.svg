@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52" role="img" aria-label="책">
+  <rect x="8" y="45" width="48" height="11" rx="2" fill="#a8231b"/>
+  <rect x="8" y="45" width="48" height="2.5" fill="#000" opacity=".15"/>
+  <rect x="51" y="47.5" width="3" height="6.5" fill="#f8f1d4"/>
+  <rect x="12" y="34" width="42" height="11" rx="2" fill="#3f4f7a"/>
+  <rect x="12" y="34" width="42" height="2.5" fill="#000" opacity=".15"/>
+  <rect x="49" y="36.5" width="3" height="6.5" fill="#f8f1d4"/>
+  <rect x="10" y="23" width="40" height="11" rx="2" fill="#2f6b5a"/>
+  <rect x="10" y="23" width="40" height="2.5" fill="#000" opacity=".15"/>
+  <rect x="45" y="25.5" width="3" height="6.5" fill="#f8f1d4"/>
+  <path d="M20 23 C20 14 26 8 34 8 C30 12 30 18 32 23 Z" fill="#c9a227"/>
+  <path d="M27 23 C28 17 31 13 36 11" stroke="#8a6d10" stroke-width="1.4" fill="none"/>
+</svg>
