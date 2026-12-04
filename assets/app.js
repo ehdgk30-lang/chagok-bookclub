@@ -154,6 +154,7 @@ function renderHome() {
       <p class="au">${esc(b.author)}</p>
       <div class="row">${big ? `<span class="dd">${dday(inf.m.date, t)}</span>` : ''}<span><b>${esc(whenText(inf.m))}</b>${!big && inf.m.date ? ' · ' + dday(inf.m.date, t) : ''}</span></div>
       <div class="row"><span>${inf.i + 1}/${inf.total}회차</span><span>이번 범위 <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span>${inf.m.place ? `<span>장소 <b>${esc(inf.m.place)}</b></span>` : ''}${big && API && !gated() ? `<span id="qn-${esc(b.id)}"></span>` : ''}</div>
+      ${big && inf.m.date && inf.m.time ? `<div class="cd" role="timer" aria-label="모임까지 남은 시간" data-at="${esc(inf.m.date)}T${esc(inf.m.time)}:00+09:00"></div>` : ''}
       ${big ? '<span class="go">토론 페이지 열기 →</span>' : ''}
     </a>`;
   };
@@ -169,6 +170,27 @@ function renderHome() {
   for (const b of IDX.books) {
     if (st.get(b.id).m.range) continue;
     loadBook(b.id).then((B) => { const el = app.querySelector(`[data-range="${CSS.escape(b.id)}"]`); if (el && B) el.textContent = `${progressLabel(B, st.get(b.id).upTo)}까지`; }).catch(() => {});
+  }
+  // 모임 시각까지 실시간 카운트다운 (한국 시간 기준)
+  const cds = [...app.querySelectorAll('.cd[data-at]')];
+  if (cds.length) {
+    const unit = (n, u) => `<span class="cdu"><b>${String(n).padStart(2, '0')}</b><small>${u}</small></span>`;
+    const tickCd = () => {
+      for (const el of cds) {
+        const ms = Date.parse(el.dataset.at) - Date.now();
+        if (isNaN(ms)) { el.hidden = true; continue; }
+        if (ms <= 0) {
+          el.innerHTML = ms > -3 * 3600e3 ? '<span class="cdnow">지금 모임 중이에요</span>' : '';
+          el.hidden = ms <= -3 * 3600e3;
+          continue;
+        }
+        const t = Math.floor(ms / 1000);
+        const d = Math.floor(t / 86400), hh = Math.floor(t % 86400 / 3600), mm = Math.floor(t % 3600 / 60), ss = t % 60;
+        el.innerHTML = '<span class="cdl">모임까지</span>' + (d ? unit(d, '일') : '') + unit(hh, '시간') + unit(mm, '분') + unit(ss, '초');
+      }
+    };
+    tickCd();
+    timers.add(setInterval(tickCd, 1000));
   }
   for (const b of cur) {
     const el = $('qn-' + b.id);

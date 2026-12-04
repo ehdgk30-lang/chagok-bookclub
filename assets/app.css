@@ -250,6 +250,12 @@ body.locked{overflow:hidden}
 .bk .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:14px}
 .bk .row span{font-size:15px}
 .bk .row b{font-weight:700}
+.cd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:16px;padding:14px 18px;border-radius:12px;background:var(--bg)}
+.cd .cdl{font-size:14px;font-weight:700;color:var(--mute);margin-right:4px}
+.cdu{display:inline-flex;align-items:baseline;gap:2px}
+.cdu b{font:800 clamp(28px,5vw,40px)/1 "Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--c)}
+.cdu small{font-size:14px;color:var(--mute);font-weight:500}
+.cdnow{font-size:18px;font-weight:700;color:var(--c)}
 .bk .go{display:inline-block;margin-top:16px;font-weight:700;color:var(--c)}
 .bk .badge{border-color:var(--c);color:var(--c)}
 .bk.cur .badge{background:var(--c);color:#fff}
