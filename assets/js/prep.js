@@ -1,5 +1,5 @@
 /* 준비 모드: 이번 모임 체크리스트, 인물, 장면, 길잡이, 질문, 내 노트 */
-import { $, $$, h, ic, toast, openSheet, copyText, whenText, dday, bOnly, reduced, ago } from './util.js';
+import { $, $$, h, ic, toast, openSheet, copyText, whenText, dday, bOnly, reduced, ago, LS } from './util.js';
 import { st, on, emit, onCleanup } from './state.js';
 import { lab, inMeet, refInfo, noteOf, setNote, setLevel, scrollToId } from './book.js';
 import { questionSection, openWrite } from './questions.js';
@@ -202,11 +202,35 @@ function notesSection() {
   if (!S.nview) S.nview = 'all';
   const list = h('div', { class: 'notes' });
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': '노트 보기' });
-  const free = h('textarea', { class: 'in free', rows: 4, maxlength: 2000, placeholder: '책 전체에 대한 생각을 자유롭게 적어 두세요. 적는 대로 저장돼요.' });
-  free.value = noteOf('n:free').memo || '';
-  let tm = 0;
-  free.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => setNote('n:free', { memo: free.value.trim() }), 500); });
-  const freeBox = h('label', { class: 'freebox' }, h('span', { text: '자유 메모 · 책 전체' }), free);
+  // 자유 메모: 적는 동안은 이 기기에 초안으로만 두고, '등록하기'를 눌러야 저장·공유한다.
+  const draftKey = `bc:${S.id}:freedraft`;
+  const saved = () => noteOf('n:free').memo || '';
+  const free = h('textarea', { id: 'free-memo', class: 'in free', rows: 4, maxlength: 2000, placeholder: '책 전체에 대한 생각을 자유롭게 적고 등록해 주세요.' });
+  free.value = LS.get(draftKey, null) ?? saved();
+  const freeState = h('small', { class: 'mute', 'aria-live': 'polite' });
+  const freeBtn = h('button', { class: 'btn', type: 'submit' }, ic('check'), '등록하기');
+  const freeDel = h('button', { class: 'btn ghost', type: 'button', onclick: () => {
+    if (!confirm('자유 메모를 지울까요?')) return;
+    free.value = ''; LS.del(draftKey); setNote('n:free', { memo: '' }); freeSync(); toast('자유 메모를 지웠어요.');
+  } }, ic('trash'), '지우기');
+  function freeSync() {
+    const cur = free.value.trim(), sv = saved();
+    const dirty = cur !== sv;
+    freeBtn.disabled = !dirty || !cur;
+    freeBtn.lastChild.textContent = sv ? '수정 등록' : '등록하기';
+    freeDel.hidden = !sv;
+    freeState.textContent = dirty && cur ? '아직 등록하지 않은 내용이 있어요.' : sv ? (sharing() ? '등록됨 · 모임원도 볼 수 있어요' : '등록됨 · 이 기기에 저장') : '';
+  }
+  free.addEventListener('input', () => { const v = free.value; if (v.trim() === saved()) LS.del(draftKey); else LS.set(draftKey, v); freeSync(); });
+  const freeBox = h('form', { class: 'freebox', onsubmit: (e) => {
+    e.preventDefault();
+    const v = free.value.trim(); if (!v) return;
+    setNote('n:free', { memo: v }); LS.del(draftKey); freeSync();
+    toast(sharing() ? '자유 메모를 등록했어요. 모임원도 볼 수 있어요.' : '자유 메모를 이 기기에 저장했어요.');
+  } },
+    h('label', { for: 'free-memo' }, h('span', { text: '자유 메모 · 책 전체' })), free,
+    h('div', { class: 'row free-act' }, freeState, freeDel, freeBtn));
+  freeSync();
   const sub = h('p', { class: 'sub' });
   const sec = h('section', { class: 'sec', id: 's-notes' },
     h('div', { class: 'sech' },
@@ -225,7 +249,7 @@ function notesSection() {
     chips.replaceChildren(
       h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'all'), onclick: () => { S.nview = 'all'; paint(); } }, `모두의 노트 ${notes.length || ''}`.trim()),
       h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'mine'), onclick: () => { S.nview = 'mine'; paint(); } }, '내 노트'));
-    freeBox.hidden = view !== 'mine';
+    freeBox.hidden = view !== 'mine'; freeSync();
     list.replaceChildren(view === 'all' ? sharedRows(notes) : myRows());
   }
 
@@ -292,7 +316,7 @@ function notesSection() {
     if (f) out.push('', '[자유 메모]', f);
     return out.join('\n');
   }
-  on('notes', (ref) => { if (ref !== 'n:free') paint(); });
+  on('notes', (ref) => { if (ref !== 'n:free') paint(); else freeSync(); });
   on('shared-notes', () => { if (document.activeElement !== free) paint(); });
   on('level', paint);
   paint();
