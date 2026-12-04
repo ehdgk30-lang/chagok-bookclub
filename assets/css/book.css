@@ -11,7 +11,7 @@
   border-radius: 2px 6px 6px 2px; box-shadow: var(--sh2);
   background: linear-gradient(90deg, rgba(0, 0, 0, .34) 0, rgba(255, 255, 255, .12) 6%, transparent 14%), linear-gradient(135deg, rgba(255, 255, 255, .14), transparent 45%, rgba(0, 0, 0, .22)), var(--accent-src);
 }
-.mini-book span { font: 800 clamp(11px, 1.3vw, 14px)/1.25 var(--sans); letter-spacing: -.03em; }
+.mini-book span { font: 700 clamp(11px, 1.3vw, 14px)/1.25 var(--serif); letter-spacing: -.02em; }
 .bk-title h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: clamp(30px, 4.6vw, 48px); }
 .bk-sub { color: var(--mute); font-size: 14px; margin-top: 4px; }
 .bk-when { display: grid; justify-items: end; gap: 2px; font-size: 13px; color: var(--mute); text-align: right; }
@@ -177,7 +177,7 @@ line.e.fresh.conflict { animation: fade 1s; }
 .pd-a .btn { flex: 1 1 auto; }
 .pd-empty { display: grid; justify-items: center; gap: 8px; padding: 36px 10px; color: var(--mute); text-align: center; font-size: 14px; }
 .pd-empty .ic { width: 34px; height: 34px; stroke-width: 1.2; color: var(--brass); }
-.pd-empty b { font: 700 17px var(--sans); color: var(--ink); }
+.pd-empty b { font: 700 17px var(--serif); color: var(--ink); }
 
 /* ---------- 장면 타임라인 ---------- */
 .rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(82vw, 320px); gap: 16px; overflow-x: auto; padding: 6px 2px 22px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; position: relative; }
@@ -246,7 +246,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .qg.cur { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .qg summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 18px; cursor: pointer; list-style: none; }
 .qg summary::-webkit-details-marker { display: none; }
-.qg summary b { font: 700 17px var(--sans); letter-spacing: -.02em; }
+.qg summary b { font: 700 17px var(--serif); letter-spacing: -.015em; }
 .qg summary .n { font: 700 15px var(--sans); font-variant-numeric: tabular-nums; color: var(--brass); margin-right: auto; }
 .ql { list-style: none; margin: 0; padding: 0; }
 .qg .ql { border-top: 1px solid var(--line); }

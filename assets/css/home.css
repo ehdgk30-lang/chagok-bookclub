@@ -3,7 +3,7 @@
 .home-top { padding-top: 18px; padding-bottom: 6px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .wordmark span { display: grid; line-height: 1.1; }
-.wordmark b { font: 800 19px var(--sans); letter-spacing: -.03em; }
+.wordmark b { font: 700 19px var(--serif); letter-spacing: -.02em; }
 .wordmark small { font: 700 11px var(--sans); letter-spacing: .22em; color: var(--brass); }
 
 /* 지금 읽는 책 */
@@ -35,7 +35,7 @@
 }
 .b-front::before { content: ""; position: absolute; inset: 7% 7% 7% 11%; border: 1px solid color-mix(in srgb, var(--gilt) 65%, transparent); border-radius: 2px; pointer-events: none; }
 .b-au { font: 600 clamp(12px, 1.5vw, 15px) var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gilt); }
-.b-front strong { align-self: center; font: 800 clamp(26px, 3.6vw, 42px)/1.2 var(--sans); letter-spacing: -.04em; text-wrap: balance; }
+.b-front strong { align-self: center; font: 700 clamp(26px, 3.6vw, 42px)/1.22 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
 .b-rule { width: 34px; height: 1px; background: var(--gilt); }
 .b-club { white-space: nowrap; font: 700 clamp(8px, 1vw, 11px) var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gilt); opacity: .9; }
 .b-spine { position: absolute; top: 0; bottom: 0; left: 0; width: var(--d); transform-origin: left; transform: translateZ(calc(var(--d) / 2)) rotateY(90deg); background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .08) 50%, rgba(0, 0, 0, .3)), var(--c); border-radius: 3px 0 0 3px; }
@@ -90,7 +90,7 @@ a.spine:hover { transform: translateY(-10px) rotate(-1.5deg); }
 }
 .sp-b { position: relative; }
 .sp-b i { position: absolute; left: 6px; bottom: 14px; font: 600 10px var(--sans); letter-spacing: .12em; color: var(--gilt); }
-.sp-b b { font: 800 18px var(--sans); letter-spacing: .04em; }
+.sp-b b { font: 700 18px var(--serif); letter-spacing: .04em; }
 .sp-l { position: absolute; translate: 0 calc(100% + 16px); bottom: 0; display: grid; justify-items: center; font-size: 12px; color: var(--mute); white-space: nowrap; }
 .sp-l small { font-weight: 700; color: var(--ink); }
 .spine.current .sp-l small { color: var(--accent); }
