@@ -277,14 +277,25 @@ function notesSection() {
         h('div', { class: 'grow' },
           h('button', { class: 'ntitle', type: 'button', disabled: ref === 'n:free', onclick: () => emit('goref', ref) }, r.label, r.sub ? h('small', { text: r.sub }) : null,
             stars ? h('span', { class: 'nstars' }, ic('star', 'on'), String(stars)) : null),
-          items.filter((n) => n.memo).map((n) => h('p', { class: 'memo' + (n.mine ? ' me' : '') },
-            h('span', { class: 'nwho', text: n.mine ? `${n.name} (나)` : n.name }), n.memo,
-            n.updatedAt ? h('time', { text: ago(n.updatedAt) }) : null))),
+          items.filter((n) => n.memo).map((n) => h('div', { class: 'memo' + (n.mine ? ' me' : '') },
+            h('span', { class: 'nwho', text: n.mine ? `${n.name} (나)` : n.name }), h('p', { text: n.memo }),
+            n.updatedAt ? h('time', { text: ago(n.updatedAt) }) : null,
+            n.mine ? h('button', { class: 'ibtn sm mdel', type: 'button', 'aria-label': '내 메모 지우기', title: '내 메모 지우기', onclick: () => delMine(ref) }, ic('trash')) : null))),
         ref === 'n:free' ? null : h('div', { class: 'row' },
           h('button', { class: 'ibtn sm', type: 'button', 'aria-label': '내 메모', onclick: () => openMemo(ref) }, ic('note')))));
     });
     if (locked) out.append(h('div', { class: 'lockbox' }, ic('lock'), `뒤 진도에 노트 ${locked}개가 더 있어요. 진도를 올리면 열려요.`));
     return out;
+  }
+
+  // 모두의 노트에서 내 메모 지우기: 화면에서 바로 빼고 서버에도 곧바로 반영한다.
+  function delMine(ref) {
+    if (!confirm('내 메모를 지울까요? 모임원 화면에서도 사라져요.')) return;
+    if (ref === 'n:free') { free.value = ''; LS.del(draftKey); }
+    S.Q.notes = (S.Q.notes || []).filter((x) => !(x.mine && x.ref === ref));
+    setNote(ref, { memo: '' }, 0);
+    paint();
+    toast('메모를 지웠어요.');
   }
 
   function myRows() {
