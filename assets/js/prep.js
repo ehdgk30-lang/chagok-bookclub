@@ -178,11 +178,11 @@ export function openMemo(ref) {
   const r = refInfo(ref);
   const ta = h('textarea', { class: 'in', rows: 6, maxlength: 1000, placeholder: '떠오른 생각, 밑줄 친 문장, 모임에서 묻고 싶은 것…' });
   ta.value = noteOf(ref).memo || '';
-  const save = () => { setNote(ref, { memo: ta.value.trim() }); };
+  const save = () => { setNote(ref, { memo: ta.value.trim() }, 0); };
   const others = (st.S.Q.notes || []).filter((n) => n.ref === ref && !n.mine && n.memo);
   const s = openSheet({
     title: r ? `메모 · ${r.label}` : '메모',
-    body: h('form', { class: 'write', onsubmit: (e) => { e.preventDefault(); save(); s.close(); toast(sharing() ? '메모를 저장했어요. 모임원도 볼 수 있어요.' : '메모를 이 기기에 저장했어요.'); } },
+    body: h('form', { class: 'write', onsubmit: (e) => { e.preventDefault(); save(); s.close(); toast(sharing() ? '메모를 모임원과 공유했어요.' : '메모를 이 기기에 저장했어요.'); } },
       ta,
       h('small', { class: 'mute', text: sharing() ? '메모는 이름과 함께 모임원 모두에게 공유돼요.' : '질문 서버가 새 버전이 아니라서 메모는 이 기기에만 저장돼요.' }),
       others.length ? h('div', { class: 'nshared' }, h('b', { text: `다른 모임원 메모 ${others.length}` }),
@@ -202,33 +202,34 @@ function notesSection() {
   if (!S.nview) S.nview = 'all';
   const list = h('div', { class: 'notes' });
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': '노트 보기' });
-  // 자유 메모: 적는 동안은 이 기기에 초안으로만 두고, '등록하기'를 눌러야 저장·공유한다.
+  // 자유 메모: 노트 목록 바로 위에서 쓰고 '공유하기'를 누르면 곧바로 모임원 모두에게 보인다.
   const draftKey = `bc:${S.id}:freedraft`;
   const saved = () => noteOf('n:free').memo || '';
-  const free = h('textarea', { id: 'free-memo', class: 'in free', rows: 4, maxlength: 2000, placeholder: '책 전체에 대한 생각을 자유롭게 적고 등록해 주세요.' });
+  const free = h('textarea', { id: 'free-memo', class: 'in free', rows: 3, maxlength: 2000, placeholder: '책 전체에 대한 생각, 인상 깊은 문장, 궁금한 점을 자유롭게 남겨 모임원과 나눠요.' });
   free.value = LS.get(draftKey, null) ?? saved();
   const freeState = h('small', { class: 'mute', 'aria-live': 'polite' });
-  const freeBtn = h('button', { class: 'btn', type: 'submit' }, ic('check'), '등록하기');
-  const freeDel = h('button', { class: 'btn ghost', type: 'button', onclick: () => {
+  const freeBtn = h('button', { class: 'btn', type: 'submit' }, ic('send'), '공유하기');
+  const freeDel = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => {
     if (!confirm('자유 메모를 지울까요?')) return;
-    free.value = ''; LS.del(draftKey); setNote('n:free', { memo: '' }); freeSync(); toast('자유 메모를 지웠어요.');
+    free.value = ''; LS.del(draftKey); setNote('n:free', { memo: '' }, 0); freeSync(); toast('자유 메모를 지웠어요.');
   } }, ic('trash'), '지우기');
   function freeSync() {
     const cur = free.value.trim(), sv = saved();
     const dirty = cur !== sv;
-    freeBtn.disabled = !dirty || !cur;
-    freeBtn.lastChild.textContent = sv ? '수정 등록' : '등록하기';
-    freeDel.hidden = !sv;
-    freeState.textContent = dirty && cur ? '아직 등록하지 않은 내용이 있어요.' : sv ? (sharing() ? '등록됨 · 모임원도 볼 수 있어요' : '등록됨 · 이 기기에 저장') : '';
+    freeBtn.hidden = !!sv && !dirty; freeBtn.disabled = !cur;
+    freeBtn.lastChild.textContent = sv ? '고쳐서 공유' : '공유하기';
+    freeDel.hidden = !sv || (dirty && !!cur);
+    freeState.textContent = dirty && cur ? (sharing() ? '공유하기를 누르면 바로 모두에게 보여요.' : '') : sv ? (sharing() ? '공유됨 · 아래 목록에서 볼 수 있어요' : '이 기기에 저장됨') : '';
   }
   free.addEventListener('input', () => { const v = free.value; if (v.trim() === saved()) LS.del(draftKey); else LS.set(draftKey, v); freeSync(); });
   const freeBox = h('form', { class: 'freebox', onsubmit: (e) => {
     e.preventDefault();
     const v = free.value.trim(); if (!v) return;
-    setNote('n:free', { memo: v }); LS.del(draftKey); freeSync();
-    toast(sharing() ? '자유 메모를 등록했어요. 모임원도 볼 수 있어요.' : '자유 메모를 이 기기에 저장했어요.');
+    setNote('n:free', { memo: v }, 0); LS.del(draftKey); freeSync();
+    if (sharing()) { S.nview = 'all'; paint(); }
+    toast(sharing() ? '모임원 모두와 공유했어요.' : '자유 메모를 이 기기에 저장했어요.');
   } },
-    h('label', { for: 'free-memo' }, h('span', { text: '자유 메모 · 책 전체' })), free,
+    h('label', { for: 'free-memo' }, h('span', { text: '자유 메모 · 책 전체에 대해' })), free,
     h('div', { class: 'row free-act' }, freeState, freeDel, freeBtn));
   freeSync();
   const sub = h('p', { class: 'sub' });
@@ -236,20 +237,20 @@ function notesSection() {
     h('div', { class: 'sech' },
       h('div', null, h('p', { class: 'eyebrow', text: 'Reading notes' }), h('h2', { text: '독서 노트' })),
       h('button', { class: 'btn ghost', type: 'button', onclick: async () => { toast((await copyText(notesText())) ? '노트를 복사했어요.' : '복사하지 못했어요.'); } }, ic('copy'), '노트 복사')),
-    sub, chips, list, freeBox);
+    sub, freeBox, chips, list);
 
   function paint() {
     const shared = sharing();
     const notes = S.Q.notes || [];
     const view = shared ? S.nview : 'mine';
     sub.textContent = shared
-      ? '책갈피와 메모가 이름과 함께 모임원 모두에게 공유돼요. 읽은 진도까지의 노트만 보여요.'
+      ? '남긴 메모와 책갈피는 이름과 함께 바로 모임원 모두에게 공유돼요. 읽은 진도까지의 노트만 보여요.'
       : '책갈피와 메모가 여기 모여요. 질문 서버를 새 버전으로 배포하면 모임원과 공유돼요.';
     chips.hidden = !shared;
     chips.replaceChildren(
       h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'all'), onclick: () => { S.nview = 'all'; paint(); } }, `모두의 노트 ${notes.length || ''}`.trim()),
       h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'mine'), onclick: () => { S.nview = 'mine'; paint(); } }, '내 노트'));
-    freeBox.hidden = view !== 'mine'; freeSync();
+    freeSync();
     list.replaceChildren(view === 'all' ? sharedRows(notes) : myRows());
   }
 

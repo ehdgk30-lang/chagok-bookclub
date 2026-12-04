@@ -63,13 +63,13 @@ export function refInfo(ref) {
 
 /* ---------- 독서 노트 (이 기기에 저장하고, 서버가 v3이면 모임원과 공유) ---------- */
 export const noteOf = (ref) => st.S.notes[ref] || { star: false, memo: '' };
-export function setNote(ref, patch) {
+export function setNote(ref, patch, delay) {
   const S = st.S;
   const n = { ...noteOf(ref), ...patch };
   if (!n.star && !n.memo) delete S.notes[ref]; else S.notes[ref] = n;
   LS.setJ(`bc:${S.id}:notes`, S.notes);
   emit('notes', ref);
-  queueNoteSync(ref);
+  queueNoteSync(ref, delay);
 }
 
 /* 노트를 모임원과 나누기: 적는 동안은 기다렸다가 잠시 멈추면 서버에 저장한다 */
@@ -178,8 +178,12 @@ export async function openBook(id, mode, anchor) {
   if (API && !gated()) loadQs(false);
   const poll = setInterval(() => {
     if (document.visibilityState === 'visible' && st.S && !$('dialog[open]')) loadQs(true);
-  }, 45000);
+  }, 30000);
   bookCleanups.push(() => clearInterval(poll));
+  // 앱으로 돌아오면 다른 모임원의 새 노트·질문을 바로 불러온다
+  const onVis = () => { if (document.visibilityState === 'visible' && st.S && API && !gated()) loadQs(true); };
+  document.addEventListener('visibilitychange', onVis);
+  bookCleanups.push(() => document.removeEventListener('visibilitychange', onVis));
   void S;
 }
 

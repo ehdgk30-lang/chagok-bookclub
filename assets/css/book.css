@@ -284,7 +284,8 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .nshared > b { font-size: 13px; color: var(--mute); }
 .freebox { display: block; }
 .freebox > label > span { display: flex; font-size: 13px; font-weight: 600; color: var(--mute); margin: 0 0 6px; }
-.free-act { margin-top: 10px; justify-content: flex-end; }
+.freebox { margin-bottom: 22px; }
+.free-act { margin-top: 10px; justify-content: flex-end; min-height: 44px; }
 .free-act small { margin-right: auto; }
 .in.free { background-image: repeating-linear-gradient(transparent 0 calc(1.8em - 1px), var(--line) calc(1.8em - 1px) 1.8em); background-position: 0 10px; line-height: 1.8em; }
 
