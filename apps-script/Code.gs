@@ -16,7 +16,7 @@
  *  - HOST_PASS : (선택) 진행자 암호. 넣으면 덱 저장 때 진행자 암호를 묻는다.
  */
 
-var API_VERSION = 3;
+var API_VERSION = 4;
 var Q_SHEET = 'questions';
 var L_SHEET = 'likes';
 var D_SHEET = 'decks';
@@ -344,7 +344,7 @@ function toRecap_(r, owner) {
 // 노트 대상: "s:장면 제목", "p:인물 id", "c:개념 id", 책 전체 메모는 "n:free"
 function checkNoteRef_(v) {
   var s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
-  if (s === 'n:free') return s;
+  if (/^n:free(:[a-z0-9]{4,24})?$/.test(s)) return s; // 자유 메모: v4부터 한 사람이 여러 개
   if (!/^[spc]:.{1,80}$/.test(s)) throw err_('INVALID', '노트 대상이 올바르지 않아요.');
   return s;
 }

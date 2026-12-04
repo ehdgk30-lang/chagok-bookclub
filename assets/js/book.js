@@ -41,9 +41,16 @@ export function allQuestions(withSamples = true) {
 }
 export function findQuestion(id) { return allQuestions().find((q) => q.id === id) || null; }
 
-/** 연결 대상(ref) 풀이: "s:장면 제목" | "p:인물 id" | "c:개념 id" */
+/** 자유 메모(책 전체): "n:free" 또는 "n:free:<id>" (서버 v4부터 여러 개) */
+export const isFree = (ref) => typeof ref === 'string' && (ref === 'n:free' || ref.startsWith('n:free:'));
+export function newFreeRef() {
+  return st.S && st.S.Q.v >= 4 ? `n:free:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : 'n:free';
+}
+
+/** 연결 대상(ref) 풀이: "s:장면 제목" | "p:인물 id" | "c:개념 id" | 자유 메모 */
 export function refInfo(ref) {
   const S = st.S;
+  if (isFree(ref)) return { kind: 'n', key: ref, label: '책 전체', sub: '자유 메모', at: 0, icon: 'book' };
   if (!ref || ref.length < 3) return null;
   const kind = ref[0], key = ref.slice(2);
   if (kind === 's') {
