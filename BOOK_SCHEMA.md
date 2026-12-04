@@ -14,7 +14,8 @@
       "title": "죄와 벌",
       "author": "표도르 도스토옙스키",
       "type": "fiction",
-      "color": "#a8231b",
+      "authorEn": "Dostoevsky",
+      "color": "#7d1f1a",
       "meetings": [
         { "no": 1, "date": "2027-01-16", "upTo": 3, "place": "" },
         { "no": 2, "date": "2027-02-20", "upTo": 7, "place": "" }
@@ -28,6 +29,7 @@
 |---|---|---|
 | `id` | ✓ | 영문 소문자·숫자·하이픈. 책 파일 이름과 같게 |
 | `title`, `author` | ✓ | 책 파일의 값과 같게 |
+| `authorEn` |  | 첫 화면 책 표지에 쓰는 영문 저자 이름. 없으면 `author`를 써요 |
 | `type` | ✓ | `fiction`(소설) 또는 `nonfiction`(비소설). 책 파일의 값과 같게 |
 | `color` | ✓ | 포인트 색 `#rrggbb`. 흰 글자가 올라가므로 진한 색을 쓴다 |
 | `meetings` | ✓ | 회차 목록. 아래 참고 |

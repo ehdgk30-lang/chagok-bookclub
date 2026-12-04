@@ -6,7 +6,7 @@
    "title": "죄와 벌",
    "author": "표도르 도스토옙스키",
    "type": "fiction",
-   "color": "#a8231b",
+   "color": "#7d1f1a",
    "meetings": [
     {
      "no": 1,
@@ -40,7 +40,8 @@
      "range": "2권 5부 4장 ~ 6부 끝 (에필로그 포함)",
      "place": "카톡 공지 참고"
     }
-   ]
+   ],
+   "authorEn": "Dostoevsky"
   }
  ]
 }

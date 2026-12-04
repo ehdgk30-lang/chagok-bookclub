@@ -128,11 +128,17 @@ async function route() {
     app.innerHTML = '<div class="band"><div class="wrap"><h1>불러오지 못했어요</h1><p class="lede">인터넷 연결을 확인하고 <a href="">새로 고침</a>해 주세요.</p></div></div>';
     return;
   }
-  const m = location.hash.match(/^#\/book\/([^/?#]+)\/?$/);
+  const m = location.hash.match(/^#\/book\/([^/?#]+?)(?:\/(talk))?\/?$/);
   if (m) await openBook(decodeURIComponent(m[1]));
   else renderHome();
+  const to = m && m[2] && $(m[2]);
+  if (to) to.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+// 화면 전환: 지원하는 브라우저에서는 부드럽게 넘긴다
+window.addEventListener('hashchange', () => {
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(route);
+  else route();
+});
 
 /* ---------- 첫 화면: 모임 현황판 ---------- */
 function renderHome() {
@@ -146,26 +152,87 @@ function renderHome() {
   const past = byS('past').sort((a, b) => ((a.meetings.at(-1).date || '') < (b.meetings.at(-1).date || '') ? 1 : -1));
   const cur = byS('current');
   const rangeTxt = (inf, b) => inf.m.range || `${progressLabel(b, inf.upTo)}까지`;
-  const card = (b, big) => {
+  const card = (b) => {
     const inf = st.get(b.id);
-    return `<a class="bk${big ? ' cur' : ''}" href="#/book/${esc(b.id)}" style="--c:${esc(b.color)}">
+    return `<a class="bk" href="#/book/${esc(b.id)}" style="--c:${esc(b.color)}">
       <span class="badge">${STATUS[inf.status]}</span>
-      ${big ? `<h2>${esc(b.title)}</h2>` : `<h3 style="margin-top:6px">${esc(b.title)}</h3>`}
+      <h3 style="margin-top:6px">${esc(b.title)}</h3>
       <p class="au">${esc(b.author)}</p>
-      <div class="row">${big ? `<span class="dd">${dday(inf.m.date, t)}</span>` : ''}<span><b>${esc(whenText(inf.m))}</b>${!big && inf.m.date ? ' · ' + dday(inf.m.date, t) : ''}</span></div>
-      <div class="row"><span>${inf.i + 1}/${inf.total}회차</span><span>이번 범위 <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span>${inf.m.place ? `<span>장소 <b>${esc(inf.m.place)}</b></span>` : ''}${big && API && !gated() ? `<span id="qn-${esc(b.id)}"></span>` : ''}</div>
-      ${big && inf.m.date && inf.m.time ? `<div class="cd" role="timer" aria-label="모임까지 남은 시간" data-at="${esc(inf.m.date)}T${esc(inf.m.time)}:00+09:00"></div>` : ''}
-      ${big ? '<span class="go">토론 페이지 열기 →</span>' : ''}
+      <div class="row"><span><b>${esc(whenText(inf.m))}</b>${inf.m.date ? ' · ' + dday(inf.m.date, t) : ''}</span></div>
+      <div class="row"><span>${inf.i + 1}/${inf.total}회차</span><span>이번 범위 <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span></div>
     </a>`;
+  };
+  // 이번 모임: 실물 같은 책 표지 + 큰 D-day + 완독 여정
+  const hero = (b) => {
+    const inf = st.get(b.id), m = inf.m, ms = b.meetings || [];
+    const dd = dday(m.date, t);
+    const when = m.date ? `${fmtDate(m.date).replace(/\((.)\)/, ' $1요일')}` : '일정 미정';
+    const hm = m.time ? (() => { const [H, M] = m.time.split(':').map(Number); return `${H < 12 ? '오전' : '오후'} ${H % 12 || 12}시${M ? ' ' + M + '분' : ''}`; })() : '';
+    const sub = [hm, m.place].filter(Boolean).join(' · ');
+    const href = `#/book/${esc(b.id)}`;
+    const journey = ms.length > 1 ? `<div class="jr">
+        <div class="jr-h"><span>${ms.length}회 완독 여정</span><small>회차를 눌러 보세요</small></div>
+        <div class="jr-dots" style="--n:${ms.length};--p:${inf.past ? 1 : inf.i / (ms.length - 1)}">
+          <i class="jr-trk"><i class="jr-fill"></i></i>
+          ${ms.map((x, i) => `<button type="button" data-mi="${i}" class="${i < inf.i || inf.past ? 'done' : i === inf.i ? 'now' : ''}" aria-pressed="${i === inf.i}"><span>${i + 1}</span><small>${x.date ? esc(x.date.slice(5).replace('-', '.')) : '미정'}</small></button>`).join('')}
+        </div>
+        <div class="jr-sel" aria-live="polite"><b></b><span></span></div>
+      </div>` : '';
+    return `<section class="hero" style="--c:${esc(b.color)}" data-book="${esc(b.id)}">
+      <p class="kick">${STATUS[inf.status]}</p>
+      <div class="hero-g">
+        <div class="hero-a">
+          <a class="cover" href="${href}" aria-label="${esc(b.title)} 토론 페이지 열기">
+            <span class="cv-au">${esc(b.authorEn || b.author)}</span>
+            <span class="cv-t">${esc(b.title)}</span>
+            <span class="cv-ed" data-ed="${esc(b.id)}"></span>
+          </a>
+          <div class="when">
+            <span class="dd">${esc(dd)}</span>
+            <b>${esc(when)}</b>
+            ${sub ? `<span>${esc(sub)}</span>` : ''}
+            <span class="rg">${inf.i + 1}/${inf.total}회차 · <b data-range="${esc(b.id)}">${esc(rangeTxt(inf, b))}</b></span>
+          </div>
+        </div>
+        <div class="hero-b">
+          ${m.date && m.time ? `<div class="cd" role="timer" aria-label="모임까지 남은 시간" data-at="${esc(m.date)}T${esc(m.time)}:00+09:00"></div>` : ''}
+          ${journey}
+          <div class="ctas">
+            <a class="cta pri" href="${href}">토론 페이지 열기<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a class="cta" href="${href}/talk" id="qn-${esc(b.id)}">토론 질문 보러 가기</a>
+          </div>
+        </div>
+      </div>
+    </section>`;
   };
   app.innerHTML = `<div class="band home"><div class="wrap">
     ${clubTitle(IDX.club)}
-    <p class="lede" style="margin-bottom:24px">읽고 있는 책을 골라 주세요.</p>
-    ${cur.map((b) => card(b, true)).join('')}
-    ${upcoming.length ? `<div class="secl">다가오는 모임</div>${upcoming.map((b) => card(b, false)).join('')}` : ''}
+    ${cur.length ? '' : '<p class="lede" style="margin-bottom:24px">읽고 있는 책을 골라 주세요.</p>'}
+    ${cur.map(hero).join('')}
+    ${upcoming.length ? `<div class="secl">다가오는 모임</div>${upcoming.map(card).join('')}` : ''}
     ${past.length ? `<div class="secl">지난 책</div><div class="pastl">${past.map((b) => `<a class="bk" href="#/book/${esc(b.id)}" style="--c:${esc(b.color)}"><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}${b.meetings.at(-1).date ? ' · ' + esc(fmtDate(b.meetings.at(-1).date)) : ''}</p></a>`).join('')}</div>` : ''}
     ${!IDX.books.length ? '<p class="empty">아직 등록된 책이 없어요.</p>' : ''}
   </div></div>`;
+  // 완독 여정: 회차를 누르면 그 회차 범위를 보여 준다
+  for (const b of cur) {
+    const box = app.querySelector(`.hero[data-book="${CSS.escape(b.id)}"] .jr`);
+    if (!box) continue;
+    const inf = st.get(b.id);
+    const pick = (i) => {
+      const x = b.meetings[i];
+      box.querySelectorAll('[data-mi]').forEach((el) => el.setAttribute('aria-pressed', String(+el.dataset.mi === i)));
+      const tag = inf.past || i < inf.i ? '지난 모임' : i === inf.i ? '이번 모임' : '다음 모임';
+      box.querySelector('.jr-sel b').textContent = `${i + 1}주차 · ${tag}${x.date ? ' · ' + fmtDate(x.date) : ''}`;
+      box.querySelector('.jr-sel span').textContent = x.range || '';
+      if (!x.range) loadBook(b.id).then((B) => { box.querySelector('.jr-sel span').textContent = `${progressLabel(B, x.upTo)}까지`; }).catch(() => {});
+    };
+    pick(inf.i);
+    box.addEventListener('click', (e) => { const el = e.target.closest('[data-mi]'); if (el) pick(+el.dataset.mi); });
+  }
+  // 표지의 출판사 이름은 책 파일에서 (책 화면도 미리 받아 둔다)
+  for (const b of cur) {
+    loadBook(b.id).then((B) => { const el = app.querySelector(`[data-ed="${CSS.escape(b.id)}"]`); if (el && B?.edition) el.textContent = B.edition.split(/\s/)[0]; }).catch(() => {});
+  }
   // 범위 문구는 책 파일의 progress 라벨이 필요하다
   for (const b of IDX.books) {
     if (st.get(b.id).m.range) continue;
@@ -196,8 +263,10 @@ function renderHome() {
     const el = $('qn-' + b.id);
     if (!el) continue;
     const c = LS.json(`bc:${b.id}:qcache`, null);
-    if (c && Array.isArray(c.items)) el.textContent = `질문 ${c.items.length}개`;
-    api('list', { book: b.id }).then((j) => { if (j.ok && el.isConnected) { el.textContent = `질문 ${j.items.length}개`; LS.setJ(`bc:${b.id}:qcache`, { at: Date.now(), items: j.items }); } });
+    if (!API || gated()) continue;
+    const say = (n) => { el.textContent = n ? `질문 ${n}개 보러 가기` : '첫 질문 올리러 가기'; };
+    if (c && Array.isArray(c.items)) say(c.items.length);
+    api('list', { book: b.id }).then((j) => { if (j.ok && el.isConnected) { say(j.items.length); LS.setJ(`bc:${b.id}:qcache`, { at: Date.now(), items: j.items }); } });
   }
 }
 // "차곡차곡 BOOK CLUB" → 작은 영문 BOOK CLUB 위에 큰 차곡차곡
@@ -244,7 +313,7 @@ async function openBook(id) {
     id, entry, B, info, t, L, maxV, newRange: null,
     byId: new Map((B.people || []).map((p) => [p.id, p])),
     cById: new Map((B.concepts || []).map((c) => [c.id, c])),
-    sel: null, keyOnly: false,
+    sel: null, keyOnly: false, view: (B.people || []).some((p) => p.x !== undefined) && LS.get('bc:view') !== 'cards' ? 'map' : 'cards', popId: null,
     QD: cache && Array.isArray(cache.items) ? cache.items : [], fromCache: !!(cache && Array.isArray(cache.items)),
     qState: 'idle', qMsg: '', qAt: cache ? cache.at : 0, gateMsg: '',
     editing: null, AF: '', SEL: new Set(LS.json(`bc:${id}:sel`, [])), open: new Map(), showEx: false,
@@ -313,19 +382,21 @@ function renderBookShell() {
 </div></header>
 
 <div class="bar" id="bar"><div class="wrap">
-  <span class="q" id="qlab">어디까지 읽었나요?</span>
-  <div class="seg" id="seg" role="group" aria-labelledby="qlab">${B.progress.map((p) => `<button data-lv="${p.v}"${p.v === info.upTo ? ' class="cur"' : ''}>${esc(p.button || p.label)}${p.v === info.upTo ? '<small>이번 모임</small>' : ''}</button>`).join('')}</div>
+  <span class="q" id="qlab">어디까지 읽었나요?<small>이번 모임 · ${esc(lab(info.upTo))}까지</small></span>
+  <div class="seg" id="seg" role="group" aria-labelledby="qlab" style="--n:${B.progress.length}"><i class="trk" aria-hidden="true"><i class="fill"></i></i>${B.progress.map((p) => `<button data-lv="${p.v}" aria-label="${esc(p.button || p.label)}${p.v === info.upTo ? ' (이번 모임)' : ''}"${p.v === info.upTo ? ' class="cur"' : ''}><span class="dot"></span><span class="lb">${esc(p.label)}</span></button>`).join('')}</div>
   <nav class="nav" aria-label="섹션 이동">${navSecs.map(([id, l]) => `<button data-go="${id}">${id === 'names-sec' ? '이름' : id === 'talk' ? '토론 질문' : id === 'host' ? '진행 도구' : esc(l)}</button>`).join('')}</nav>
   <span class="tchip" id="tchip"${HOST ? '' : ' hidden'}><small id="chipStage"></small><b id="chipT">00:00</b><button id="chipGo" aria-label="타이머 시작">▶</button></span>
 </div></div>
 
 ${people.length ? `<section class="band" id="people" data-sec><div class="wrap">
   <div class="grid">
-    <div>
+    <div id="pview" data-view="${S.view}">
+      <div class="sech"><h2>${people.some((p) => p.x !== undefined) ? '인물관계도' : '등장인물'}</h2>${people.some((p) => p.x !== undefined) ? `<div class="vt" role="group" aria-label="보기 방식"><button data-view="map" aria-pressed="${S.view === 'map'}">관계도</button><button data-view="cards" aria-pressed="${S.view === 'cards'}">카드</button></div>` : ''}</div>
       <p class="hint">인물을 누르면 아래에서 설명이 올라와요. 점선 카드는 아직 본격적으로 등장하기 전이에요.</p>
-      <div class="map" id="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" id="lines" aria-hidden="true"></svg>${people.filter((p) => p.x !== undefined).map((p) => `<button class="n ${esc(p.group)}" data-id="${esc(p.id)}" style="left:${+p.x}%;top:${+p.y}%"><b>${esc(p.name)}</b><small>${esc(p.short)}</small></button>`).join('')}</div>
+      <div class="pcs" id="pcs"></div>
+      <div class="map" id="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" id="lines" aria-hidden="true"></svg>${people.filter((p) => p.x !== undefined).map((p) => `<button class="n ${esc(p.group)}" data-id="${esc(p.id)}" style="left:${+p.x}%;top:${+p.y}%"><span class="mono" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="nt"><b>${esc(p.name)}</b><small>${esc(p.short)}</small></span></button>`).join('')}</div>
       <div class="legend">${['g1', 'g2', 'g3'].filter((g) => groups[g]).map((g) => `<span class="${g}"><i></i>${esc(groups[g])}</span>`).join('')}${B.legend?.strong ? `<span><i class="lr"></i>${esc(B.legend.strong)}</span>` : ''}${B.legend?.conflict ? `<span><i class="ln"></i>${esc(B.legend.conflict)}</span>` : ''}</div>
-      ${people.some((p) => p.x === undefined) ? `<div class="lab" style="margin-top:22px">그 밖의 인물</div><div class="chips" id="minor">${people.filter((p) => p.x === undefined).map((p) => `<button data-id="${esc(p.id)}">${esc(p.name)} <span style="color:var(--mute)">· ${esc(p.short)}</span></button>`).join('')}</div>` : ''}
+      ${people.some((p) => p.x === undefined) ? `<div class="lab minor-l" style="margin-top:22px">그 밖의 인물</div><div class="chips" id="minor">${people.filter((p) => p.x === undefined).map((p) => `<button data-id="${esc(p.id)}">${esc(p.name)} <span style="color:var(--mute)">· ${esc(p.short)}</span></button>`).join('')}</div>` : ''}
     </div>
     <div class="slot" id="slot-people" style="align-self:stretch"></div>
   </div>
@@ -410,22 +481,27 @@ ${names.rows?.length || rg.items?.length ? `<section class="band" id="names-sec"
       <label class="fl">이름<input type="text" id="wname" maxlength="20" autocomplete="nickname" placeholder="예: 다혜"></label>
       <label class="fl">어느 부분 질문인가요?<select id="wpart">${PARTS().map((p) => `<option value="${p}"${p === info.upTo ? ' selected' : ''}>${esc(partLab(p))}</option>`).join('')}</select></label>
     </div>
-    <label class="fl">질문<textarea id="wq" maxlength="300" placeholder="예: 주인공은 왜 그런 선택을 했을까요?"></textarea><span class="c" id="wc">0/300</span></label>
+    <label class="fl">질문<textarea id="wq" maxlength="300" placeholder="예: 주인공은 왜 그런 선택을 했을까요?"></textarea><span class="c" id="wc"><svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="rg0"/><circle cx="18" cy="18" r="15" class="rg1" id="wring" transform="rotate(-90 18 18)"/></svg><span id="wcn">0 / 300자</span></span></label>
     <p class="err" id="werr" aria-live="polite"></p>
     <div class="acts" style="margin:4px 0 0"><button class="btn pri" type="submit" id="wsend">올리기</button><button class="btn" type="button" id="wcancel">닫기</button></div>
   </form>
 </div>
 
-<button class="fab" id="fab">✎ 질문 쓰기</button>
+<button class="fab" id="fab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>질문 쓰기</button>
 <nav class="tabs" id="tabs" aria-label="섹션">${tabSecs.map(([id, l, ic]) => `<button data-go="${id}"><span aria-hidden="true">${ic}</span>${esc(l)}</button>`).join('')}</nav>
 
 <div id="pres" role="dialog" aria-modal="true" aria-label="발표 모드">
-  <div class="ph"><span id="pcount"></span><span id="pstage"></span><span class="tm" id="ptm"></span></div>
+  <div class="ph">
+    <div class="pl"><span class="pclub">${esc(String(IDX.club || '').toUpperCase())}</span><span>${esc(B.title)} · ${info.i + 1}회차 · <span id="pcount"></span></span></div>
+    <div class="pr"><div><small id="pstage"></small><span class="tm" id="ptm"></span></div>
+      <svg class="ring" width="76" height="76" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="r0"/><circle cx="40" cy="40" r="34" class="r1" id="pring" transform="rotate(-90 40 40)"/></svg></div>
+  </div>
   <div class="pbar"><i id="pbar"></i></div>
-  <div class="pq"><div class="grp" id="pgrp"></div><h2 id="ptext"></h2><div class="auth" id="pauth"></div><div class="who" id="pwho"></div></div>
+  <div class="pq" id="pq"><div class="grp" id="pgrp"></div><h2 id="ptext"></h2><div class="auth" id="pauth"></div><div class="who" id="pwho"></div></div>
   <div class="pf">
     <div class="gp"><button class="btn big" id="pprev">← 이전</button><button class="btn pri big" id="pnext">다음 →</button></div>
-    <div class="gp"><button class="btn" id="pspk">발언자 뽑기</button><button class="btn" id="ptgo">타이머</button><button class="btn" id="pclose">닫기</button></div>
+    <span class="swipe">좌우로 밀어서 넘겨도 돼요</span>
+    <div class="gp"><button class="btn" id="pspk">발언자 뽑기</button><button class="btn gold" id="ptgo">타이머</button><button class="btn" id="pclose">닫기</button></div>
   </div>
 </div>`;
   document.body.classList.add('has-tabs');
@@ -446,7 +522,10 @@ function setLevel(v, skipConfirm) {
   paintLevel();
 }
 function paintLevel() {
-  document.querySelectorAll('#seg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.lv === S.L));
+  const sb = [...document.querySelectorAll('#seg button')];
+  sb.forEach((b) => { b.setAttribute('aria-pressed', +b.dataset.lv === S.L); b.classList.toggle('pass', +b.dataset.lv < S.L); });
+  const li = sb.findIndex((b) => +b.dataset.lv === S.L);
+  $('seg')?.style.setProperty('--f', sb.length > 1 ? li / (sb.length - 1) : 0);
   const on = document.querySelector('#seg button[aria-pressed=true]');
   if (on && on.scrollIntoView) { const seg = $('seg'); seg.scrollLeft = Math.max(0, on.offsetLeft - seg.clientWidth / 2 + on.clientWidth / 2); }
   drawMap();
@@ -461,12 +540,22 @@ function drawMap() {
   if (!svg) return;
   const by = S.byId;
   svg.innerHTML = (S.B.edges || []).filter((e) => e.at <= S.L && by.get(e.a)?.x !== undefined && by.get(e.b)?.x !== undefined)
-    .map((e) => `<line data-a="${esc(e.a)}" data-b="${esc(e.b)}" class="${EDGE[e.style] || ''}" x1="${+by.get(e.a).x}" y1="${+by.get(e.a).y}" x2="${+by.get(e.b).x}" y2="${+by.get(e.b).y}"/>`).join('');
+    .map((e) => `<line data-a="${esc(e.a)}" data-b="${esc(e.b)}" class="${EDGE[e.style] || ''}${isNew(e.at) ? ' nw' : ''}" x1="${+by.get(e.a).x}" y1="${+by.get(e.a).y}" x2="${+by.get(e.b).x}" y2="${+by.get(e.b).y}"/>`).join('');
   document.querySelectorAll('.n').forEach((b) => {
     const p = by.get(b.dataset.id);
     b.classList.toggle('dim', p.appear > S.L);
     b.classList.toggle('fresh', isNew(p.appear));
   });
+  const pcs = $('pcs');
+  if (pcs) {
+    const cid = S.sel?.k === 'p' ? S.sel.id : '';
+    pcs.innerHTML = (S.B.people || []).map((p) => `<button class="pc ${esc(p.group)}${p.appear > S.L ? ' dim' : ''}${isNew(p.appear) ? ' fresh' : ''}${p.id === cid ? ' sel' : ''}" data-id="${esc(p.id)}"><span class="mono" aria-hidden="true">${esc([...p.name][0] || '')}</span><b>${esc(p.name)}</b><small>${p.appear > S.L ? esc(lab(p.appear)) + '에서 등장' : esc(p.short)}</small></button>`).join('');
+  }
+}
+function setView(v) {
+  S.view = v; LS.set('bc:view', v);
+  $('pview').dataset.view = v;
+  document.querySelectorAll('[data-view]').forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset.view === v)));
 }
 
 /* ---------- 설명 카드 (인물·개념) ---------- */
@@ -496,9 +585,10 @@ function showPerson(id, open) {
   }
   card.innerHTML = `<button class="x" id="x" aria-label="닫기">×</button><span class="pill">${esc((S.B.groups || {})[p.group] || '')}</span><h3>${esc(p.name)}</h3>${body}`;
   card.scrollTop = 0;
-  document.querySelectorAll('.n').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
+  document.querySelectorAll('.n, .pc').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
   document.querySelectorAll('.cg button').forEach((b) => b.classList.remove('sel'));
-  document.querySelectorAll('#lines line').forEach((l) => l.classList.toggle('on', (l.dataset.a === id || l.dataset.b === id) && !l.classList.contains('s') && !l.classList.contains('k')));
+  document.querySelectorAll('#lines line').forEach((l) => l.classList.toggle('on', l.dataset.a === id || l.dataset.b === id));
+  $('map')?.classList.toggle('focus', p.appear <= S.L);
   if (open && !WIDE()) openSheet();
 }
 function showConcept(id, open) {
@@ -519,7 +609,8 @@ function showConcept(id, open) {
   card.innerHTML = `<button class="x" id="x" aria-label="닫기">×</button><span class="pill">핵심 개념 · ${esc(lab(c.at))}</span><h3>${esc(c.term)}</h3>${body}`;
   card.scrollTop = 0;
   document.querySelectorAll('.cg button').forEach((b) => b.classList.toggle('sel', b.dataset.cid === id));
-  document.querySelectorAll('.n').forEach((b) => b.classList.remove('sel'));
+  document.querySelectorAll('.n, .pc').forEach((b) => b.classList.remove('sel'));
+  $('map')?.classList.remove('focus');
   if (open && !WIDE()) openSheet();
 }
 function openSheet() { $('card').classList.add('open'); $('bd').classList.add('open'); document.body.classList.add('locked'); }
@@ -683,7 +774,12 @@ function qItem(q, plain) {
   if (!q.sample && !q.mine && S.prevSeen && q.createdAt > S.prevSeen) meta.append(h('span', { class: 'by nw', text: '새 질문' }));
   if (isNew(q.part)) meta.append(h('span', { class: 'new', text: '새로 열림' }));
   if (q.mine) meta.append(h('span', { class: 'tools' }, h('button', { 'data-edit': q.id, text: '수정' }), h('button', { class: 'del', 'data-del': q.id, text: '삭제' })));
-  if (!q.sample) meta.append(h('button', { class: 'like', 'data-like': q.id, 'aria-pressed': String(!!q.liked), 'aria-label': `공감 ${q.likes || 0}` }, q.liked ? '♥' : '♡', ' ', String(q.likes || 0)));
+  if (!q.sample) {
+    const lk = h('button', { class: 'like' + (S.popId === q.id && q.liked ? ' pop' : ''), 'data-like': q.id, 'aria-pressed': String(!!q.liked), 'aria-label': `공감 ${q.likes || 0}` });
+    lk.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>';
+    lk.append(String(q.likes || 0));
+    meta.append(lk);
+  }
   return h('li', null, row, meta.childNodes.length ? meta : null);
 }
 function updCnt() {
@@ -724,7 +820,9 @@ async function like(id) {
   if (!q) return;
   const before = { likes: q.likes || 0, liked: !!q.liked };
   q.liked = !before.liked; q.likes = before.likes + (q.liked ? 1 : -1);
+  S.popId = id;
   renderTalk();
+  S.popId = null;
   const j = await api('like', { id });
   if (!S) return;
   if (j.ok) { q.likes = j.likes; q.liked = j.liked; renderTalk(); return; }
@@ -787,6 +885,12 @@ function openWrite() {
   $('werr').textContent = '';
   setTimeout(() => ($('wname').value ? $('wq') : $('wname')).focus({ preventScroll: true }), 50);
 }
+function paintCount(n) {
+  const c = 2 * Math.PI * 15;
+  $('wcn').textContent = `${n} / 300자`;
+  $('wring').setAttribute('stroke-dasharray', `${(c * Math.min(1, n / 300)).toFixed(1)} ${c.toFixed(1)}`);
+  $('wc').classList.toggle('full', n >= 280);
+}
 function closeWrite() {
   const w = $('wsheet');
   if (!w || !w.classList.contains('open')) return;
@@ -810,7 +914,7 @@ async function submitWrite() {
   if (j.ok) {
     S.QD.push(j.item);
     LS.setJ(`bc:${S.id}:qcache`, { at: Date.now(), items: S.QD });
-    $('wq').value = ''; $('wc').textContent = '0/300';
+    $('wq').value = ''; paintCount(0);
     closeWrite();
     S.open.set(String(part), true);
     renderTalk();
@@ -890,8 +994,11 @@ function paintClock() {
   const st = S.stages[S.T.si][0];
   $('clock').textContent = t; $('clock').classList.toggle('over', over);
   $('stgname').textContent = `${S.T.si + 1}/${S.stages.length} · ${st}${over ? ' · 시간이 지났어요' : ''}`;
-  $('ptm').textContent = (S.T.run ? '' : '일시정지 ') + t; $('ptm').classList.toggle('over', over);
-  $('pstage').textContent = st;
+  $('ptm').textContent = t; $('ptm').classList.toggle('over', over);
+  $('pstage').textContent = st + (S.T.run ? '' : ' · 멈춤');
+  const rc = 2 * Math.PI * 34, fr = Math.max(0, Math.min(1, left / (S.mins[S.T.si] * 60)));
+  $('pring').setAttribute('stroke-dasharray', `${(rc * fr).toFixed(1)} ${rc.toFixed(1)}`);
+  $('pres').classList.toggle('over', over);
   $('tgo').textContent = S.T.run ? '일시정지' : '시작';
   $('ptgo').textContent = S.T.run ? '타이머 멈춤' : '타이머 시작';
   $('chipT').textContent = t; $('chipStage').textContent = st;
@@ -935,6 +1042,7 @@ function paintPres() {
   const x = S.PD[S.pi];
   if (!x) { $('pgrp').textContent = ''; $('ptext').textContent = '보여줄 질문이 없어요'; $('pauth').textContent = ''; $('pcount').textContent = ''; $('pbar').style.width = '0'; return; }
   $('pgrp').textContent = gTitle(x.part); $('ptext').textContent = x.question; $('pwho').textContent = '';
+  const pq = $('pq'); pq.classList.remove('in', 'back'); void pq.offsetWidth; pq.classList.add('in'); if (S.pdir < 0) pq.classList.add('back');
   $('pauth').textContent = x.name ? `${x.name} 님의 질문` : '';
   $('pcount').textContent = `질문 ${S.pi + 1} / ${S.PD.length}`;
   $('pbar').style.width = ((S.pi + 1) / S.PD.length * 100) + '%';
@@ -953,6 +1061,7 @@ function closePres() {
 }
 const presStep = (d) => {
   if (!S.PD.length) return;
+  S.pdir = d;
   if (d > 0) S.pi = S.pi < S.PD.length - 1 ? S.pi + 1 : 0;
   else if (S.pi > 0) S.pi--;
   paintPres();
@@ -1004,6 +1113,7 @@ app.addEventListener('click', (e) => {
   if (c('#x') || t.id === 'bd') { closeSheet(); return; }
   if (c('#wx') || c('#wcancel') || t.id === 'bd2') { closeWrite(); return; }
   if ((b = c('[data-lv]'))) { setLevel(+b.dataset.lv); return; }
+  if ((b = c('button[data-view]'))) { setView(b.dataset.view); return; }
   if ((b = c('[data-go]'))) { goSection(b.dataset.go); return; }
   if (c('#hostT')) { setHost(!HOST); return; }
   if ((b = c('[data-af]'))) { S.AF = b.dataset.af; renderTalk(); return; }
@@ -1059,7 +1169,7 @@ app.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'names-in') LS.set('bc:attendees', t.value);
   else if (t.id === 'wname') { LS.set('bc:name', t.value); $('werr').textContent = ''; }
-  else if (t.id === 'wq') { $('wc').textContent = `${t.value.length}/300`; $('werr').textContent = ''; }
+  else if (t.id === 'wq') { paintCount(t.value.length); $('werr').textContent = ''; }
 });
 app.addEventListener('submit', (e) => {
   if (!S) return;
