@@ -1,8 +1,8 @@
 /* 모임원 토론 질문: 불러오기, 목록, 공감, 쓰기·고치기·지우기, 모임 암호 */
-import { $, h, LS, ic, toast, openSheet, confirmBox, ago } from './util.js';
+import { $, h, LS, ic, toast, openSheet, confirmBox, promptBox, ago } from './util.js';
 import { st, on, emit } from './state.js';
 import { API, api, gated } from './api.js';
-import { lab, partTitle, inMeet, unlocked, allQuestions, refInfo } from './book.js';
+import { lab, partTitle, inMeet, unlocked, allQuestions, refInfo, uploadLocalNotes } from './book.js';
 
 /* ---------- 불러오기 ---------- */
 let lastSig = '';
@@ -16,16 +16,18 @@ export async function loadQs(silent) {
   const j = await api('list', { book: id });
   if (!st.S || st.S.id !== id) return;
   if (j.ok) {
-    const sig = JSON.stringify([j.items, j.decks, j.recaps]);
+    const sig = JSON.stringify([j.items, j.decks, j.recaps, j.notes]);
     const changed = sig !== lastSig || Q.fromCache || before !== 'ok';
     lastSig = sig;
     Q.items = Array.isArray(j.items) ? j.items : [];
     Q.decks = j.decks && typeof j.decks === 'object' ? j.decks : {};
     Q.recaps = Array.isArray(j.recaps) ? j.recaps : [];
+    Q.notes = Array.isArray(j.notes) ? j.notes : [];
     Q.v = j.v || 1;
     Q.state = 'ok'; Q.msg = ''; Q.at = Date.now(); Q.fromCache = false;
     saveCache();
-    if (changed) emit('questions'); else emit('qstate');
+    if (changed) { emit('questions'); emit('shared-notes'); } else emit('qstate');
+    uploadLocalNotes();
   } else {
     Q.state = j.code === 'BAD_PASS' ? 'gate' : 'error';
     Q.msg = j.message;
@@ -34,7 +36,7 @@ export async function loadQs(silent) {
 }
 export function saveCache() {
   const S = st.S, Q = S.Q;
-  LS.setJ(`bc:${S.id}:qcache`, { at: Q.at, v: Q.v, items: Q.items, decks: Q.decks, recaps: Q.recaps });
+  LS.setJ(`bc:${S.id}:qcache`, { at: Q.at, v: Q.v, items: Q.items, decks: Q.decks, recaps: Q.recaps, notes: Q.notes || [] });
 }
 
 export function statusText() {
@@ -155,7 +157,7 @@ export function qItem(q, { showPart = false, readonly = false } = {}) {
     readonly ? (q.sample ? null : h('div', { class: 'q-a' }, h('span', { class: 'likes' }, ic('heart'), String(q.likes)))) : h('div', { class: 'q-a' },
       q.sample ? null : likeBtn(q),
       q.mine ? h('button', { class: 'ibtn sm', type: 'button', 'aria-label': '고치기', onclick: () => openWrite({ edit: q }) }, ic('pen')) : null,
-      q.mine ? h('button', { class: 'ibtn sm', type: 'button', 'aria-label': '지우기', onclick: () => delQ(q) }, ic('trash')) : null));
+      q.mine || q.pw ? h('button', { class: 'ibtn sm', type: 'button', 'aria-label': '지우기', onclick: () => delQ(q) }, ic('trash')) : null));
   return li;
 }
 
@@ -186,8 +188,14 @@ function likeBtn(q) {
 }
 
 async function delQ(q) {
-  if (!(await confirmBox('이 질문을 지울까요? 받은 공감도 함께 사라져요.', '지우기'))) return;
-  const j = await api('delete', { id: q.id });
+  let qpass;
+  if (q.pw) {
+    // 비밀번호를 건 질문은 올릴 때 정한 비밀번호가 있어야 지울 수 있다
+    qpass = await promptBox('질문 지우기', '질문을 올릴 때 정한 비밀번호를 넣어 주세요. 받은 공감도 함께 사라져요.', { type: 'password' });
+    if (qpass == null) return;
+    if (!qpass) { toast('비밀번호를 넣어 주세요.'); return; }
+  } else if (!(await confirmBox('이 질문을 지울까요? 받은 공감도 함께 사라져요.', '지우기'))) return;
+  const j = await api('delete', { id: q.id, qpass });
   const S = st.S;
   if (!S) return;
   if (!j.ok) { toast(j.message); return; }
@@ -234,10 +242,11 @@ export function openWrite({ ref = '', text = '', edit = null } = {}) {
   const name = h('input', { class: 'in', type: 'text', maxlength: 20, placeholder: '이름 또는 별명', value: edit ? edit.name : LS.get('bc:name', ''), disabled: !!edit, required: true, autocomplete: 'nickname' });
   const part = h('select', { class: 'in' },
     [0, ...S.B.progress.filter((p) => p.v <= S.L).map((p) => p.v), 99].map((v) => h('option', { value: v, selected: v === defPart }, partTitle(v))));
-  const ta = h('textarea', { class: 'in', rows: 5, maxlength: 300, placeholder: '읽으며 떠오른 물음을 적어 주세요. 정답이 없는 질문일수록 좋아요.', required: true });
+  const ta = h('textarea', { class: 'in', rows: 5, maxlength: 300, placeholder: '읽으며 떠오른 물음을 적어 주세요.', required: true });
   ta.value = edit ? edit.question : text || (draft && draft.text) || '';
   const cnt = h('small', { class: 'mute' });
   const refBox = h('div', { class: 'refrow' });
+  const pw = edit ? null : h('input', { class: 'in', type: 'password', minlength: 4, maxlength: 20, placeholder: '4~20자', autocomplete: 'new-password', required: true });
   const msg = h('p', { class: 'err', role: 'alert' });
   const submit = h('button', { class: 'btn', type: 'submit' }, edit ? '고친 내용 저장' : '질문 올리기');
 
@@ -260,11 +269,12 @@ export function openWrite({ ref = '', text = '', edit = null } = {}) {
       const nm = name.value.replace(/\s+/g, ' ').trim();
       if (!nm) { msg.textContent = '이름을 적어 주세요.'; name.focus(); return; }
       if (q.length < 5) { msg.textContent = '질문을 조금 더 자세히 적어 주세요.'; ta.focus(); return; }
+      if (pw && (pw.value.length < 4 || pw.value.length > 20)) { msg.textContent = '비밀번호를 4~20자로 정해 주세요. 질문을 지울 때 필요해요.'; pw.focus(); return; }
       submit.disabled = true; msg.textContent = '';
       submit.textContent = '보내는 중…';
       const j = edit
         ? await api('edit', { id: edit.id, question: q, part: +part.value, ref: curRef })
-        : await api('add', { book: S.id, name: nm, question: q, part: +part.value, ref: curRef });
+        : await api('add', { book: S.id, name: nm, question: q, part: +part.value, ref: curRef, qpass: pw.value });
       if (!st.S) return;
       if (!j.ok) {
         submit.disabled = false; submit.textContent = edit ? '고친 내용 저장' : '질문 올리기';
@@ -295,6 +305,7 @@ export function openWrite({ ref = '', text = '', edit = null } = {}) {
     h('label', null, h('span', { text: '이름' }), name),
     h('label', null, h('span', { text: '어느 부분 질문인가요?' }), part)),
   h('label', null, h('span', { class: 'row between' }, '질문', cnt), ta),
+  pw ? h('label', null, h('span', { class: 'row between' }, '비밀번호', h('small', { class: 'mute', text: '질문을 지울 때 필요해요' })), pw) : null,
   refBox, msg,
   h('div', { class: 'row end' }, draft && draft.text ? h('small', { class: 'mute grow', text: '쓰다 만 질문을 불러왔어요.' }) : null, submit));
 

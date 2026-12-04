@@ -1,5 +1,5 @@
 /* 준비 모드: 이번 모임 체크리스트, 인물, 장면, 길잡이, 질문, 내 노트 */
-import { $, $$, h, ic, toast, openSheet, copyText, whenText, dday, bOnly, reduced } from './util.js';
+import { $, $$, h, ic, toast, openSheet, copyText, whenText, dday, bOnly, reduced, ago } from './util.js';
 import { st, on, emit, onCleanup } from './state.js';
 import { lab, inMeet, refInfo, noteOf, setNote, setLevel, scrollToId } from './book.js';
 import { questionSection, openWrite } from './questions.js';
@@ -179,11 +179,14 @@ export function openMemo(ref) {
   const ta = h('textarea', { class: 'in', rows: 6, maxlength: 1000, placeholder: '떠오른 생각, 밑줄 친 문장, 모임에서 묻고 싶은 것…' });
   ta.value = noteOf(ref).memo || '';
   const save = () => { setNote(ref, { memo: ta.value.trim() }); };
+  const others = (st.S.Q.notes || []).filter((n) => n.ref === ref && !n.mine && n.memo);
   const s = openSheet({
     title: r ? `메모 · ${r.label}` : '메모',
-    body: h('form', { class: 'write', onsubmit: (e) => { e.preventDefault(); save(); s.close(); toast('메모를 이 기기에 저장했어요.'); } },
+    body: h('form', { class: 'write', onsubmit: (e) => { e.preventDefault(); save(); s.close(); toast(sharing() ? '메모를 저장했어요. 모임원도 볼 수 있어요.' : '메모를 이 기기에 저장했어요.'); } },
       ta,
-      h('small', { class: 'mute', text: '메모는 이 기기에만 저장돼요. 다른 모임원에게는 보이지 않아요.' }),
+      h('small', { class: 'mute', text: sharing() ? '메모는 이름과 함께 모임원 모두에게 공유돼요.' : '질문 서버가 새 버전이 아니라서 메모는 이 기기에만 저장돼요.' }),
+      others.length ? h('div', { class: 'nshared' }, h('b', { text: `다른 모임원 메모 ${others.length}` }),
+        others.map((n) => h('p', { class: 'memo' }, h('span', { class: 'nwho', text: n.name }), n.memo))) : null,
       h('div', { class: 'row end' },
         h('button', { class: 'btn ghost', type: 'button', onclick: () => { const text = ta.value.trim(); save(); s.close(); openWrite({ ref: ref === 'n:free' ? '' : ref, text: text.slice(0, 300) }); } }, ic('pen'), '질문 초안으로'),
         h('button', { class: 'btn', type: 'submit' }, '저장'))),
@@ -191,29 +194,79 @@ export function openMemo(ref) {
   ta.focus();
 }
 
-/* ---------- 내 노트 ---------- */
+/* ---------- 독서 노트 (모임원과 공유) ---------- */
+const sharing = () => !!st.S && st.S.Q.v >= 3;
+
 function notesSection() {
   const S = st.S;
+  if (!S.nview) S.nview = 'all';
   const list = h('div', { class: 'notes' });
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': '노트 보기' });
   const free = h('textarea', { class: 'in free', rows: 4, maxlength: 2000, placeholder: '책 전체에 대한 생각을 자유롭게 적어 두세요. 적는 대로 저장돼요.' });
   free.value = noteOf('n:free').memo || '';
   let tm = 0;
   free.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => setNote('n:free', { memo: free.value.trim() }), 500); });
+  const freeBox = h('label', { class: 'freebox' }, h('span', { text: '자유 메모 · 책 전체' }), free);
+  const sub = h('p', { class: 'sub' });
   const sec = h('section', { class: 'sec', id: 's-notes' },
     h('div', { class: 'sech' },
-      h('div', null, h('p', { class: 'eyebrow', text: 'My notes' }), h('h2', { text: '내 독서 노트' })),
+      h('div', null, h('p', { class: 'eyebrow', text: 'Reading notes' }), h('h2', { text: '독서 노트' })),
       h('button', { class: 'btn ghost', type: 'button', onclick: async () => { toast((await copyText(notesText())) ? '노트를 복사했어요.' : '복사하지 못했어요.'); } }, ic('copy'), '노트 복사')),
-    h('p', { class: 'sub', text: '책갈피와 메모가 여기 모여요. 이 기기에만 저장되고, 메모는 바로 질문 초안으로 바꿀 수 있어요.' }),
-    list, h('label', { class: 'freebox' }, h('span', { text: '자유 메모' }), free));
+    sub, chips, list, freeBox);
 
   function paint() {
+    const shared = sharing();
+    const notes = S.Q.notes || [];
+    const view = shared ? S.nview : 'mine';
+    sub.textContent = shared
+      ? '책갈피와 메모가 이름과 함께 모임원 모두에게 공유돼요. 읽은 진도까지의 노트만 보여요.'
+      : '책갈피와 메모가 여기 모여요. 질문 서버를 새 버전으로 배포하면 모임원과 공유돼요.';
+    chips.hidden = !shared;
+    chips.replaceChildren(
+      h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'all'), onclick: () => { S.nview = 'all'; paint(); } }, `모두의 노트 ${notes.length || ''}`.trim()),
+      h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === 'mine'), onclick: () => { S.nview = 'mine'; paint(); } }, '내 노트'));
+    freeBox.hidden = view !== 'mine';
+    list.replaceChildren(view === 'all' ? sharedRows(notes) : myRows());
+  }
+
+  // 모두의 노트: 대상(장면·인물·책 전체)별로 모아 보여 준다. 뒤 진도 내용은 가린다.
+  function sharedRows(notes) {
+    const groups = new Map();
+    let locked = 0;
+    for (const n of notes) {
+      const r = n.ref === 'n:free' ? { label: '책 전체', sub: '자유 메모', at: 0, icon: 'book' } : refInfo(n.ref);
+      if (!r) continue;
+      if (r.at > S.L) { locked++; continue; }
+      if (!groups.has(n.ref)) groups.set(n.ref, { r, items: [] });
+      groups.get(n.ref).items.push(n);
+    }
+    const out = h('div', { class: 'notes-g' });
+    if (!groups.size) {
+      out.append(h('div', { class: 'emptybox' }, h('p', { text: '아직 공유된 노트가 없어요. 장면·인물 카드의 별과 메모 버튼으로 첫 노트를 남겨 보세요.' })));
+    }
+    [...groups.entries()].sort((a, b) => a[1].r.at - b[1].r.at).forEach(([ref, { r, items }]) => {
+      items.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      const stars = items.filter((n) => n.star).length;
+      out.append(h('article', { class: 'nrow' },
+        h('i', { class: 'nicon' }, ic(r.icon)),
+        h('div', { class: 'grow' },
+          h('button', { class: 'ntitle', type: 'button', disabled: ref === 'n:free', onclick: () => emit('goref', ref) }, r.label, r.sub ? h('small', { text: r.sub }) : null,
+            stars ? h('span', { class: 'nstars' }, ic('star', 'on'), String(stars)) : null),
+          items.filter((n) => n.memo).map((n) => h('p', { class: 'memo' + (n.mine ? ' me' : '') },
+            h('span', { class: 'nwho', text: n.mine ? `${n.name} (나)` : n.name }), n.memo,
+            n.updatedAt ? h('time', { text: ago(n.updatedAt) }) : null))),
+        ref === 'n:free' ? null : h('div', { class: 'row' },
+          h('button', { class: 'ibtn sm', type: 'button', 'aria-label': '내 메모', onclick: () => openMemo(ref) }, ic('note')))));
+    });
+    if (locked) out.append(h('div', { class: 'lockbox' }, ic('lock'), `뒤 진도에 노트 ${locked}개가 더 있어요. 진도를 올리면 열려요.`));
+    return out;
+  }
+
+  function myRows() {
     const rows = Object.entries(S.notes).filter(([k]) => k !== 'n:free').map(([k, n]) => ({ k, n, r: refInfo(k) })).filter((x) => x.r)
       .sort((a, b) => a.r.at - b.r.at);
-    if (!rows.length) {
-      list.replaceChildren(h('div', { class: 'emptybox' }, h('p', { text: '아직 책갈피나 메모가 없어요. 장면·인물 카드의 별과 메모 버튼을 눌러 보세요.' })));
-      return;
-    }
-    list.replaceChildren(...rows.map(({ k, n, r }) => {
+    if (!rows.length) return h('div', { class: 'emptybox' }, h('p', { text: '아직 책갈피나 메모가 없어요. 장면·인물 카드의 별과 메모 버튼을 눌러 보세요.' }));
+    return h('div', null, rows.map(({ k, n, r }) => {
       const hidden = r.at > S.L;
       return h('article', { class: 'nrow' },
         h('i', { class: 'nicon' }, ic(hidden ? 'lock' : r.icon)),
@@ -240,6 +293,7 @@ function notesSection() {
     return out.join('\n');
   }
   on('notes', (ref) => { if (ref !== 'n:free') paint(); });
+  on('shared-notes', () => { if (document.activeElement !== free) paint(); });
   on('level', paint);
   paint();
   return sec;

@@ -1,7 +1,7 @@
 /* 책 화면의 뼈대: 머리말, 모드 탭(준비·토론·기록), 진도 스크러버 */
-import { $, $$, h, LS, ic, toast, confirmBox, todayKST, meetInfo, whenText, dday, themeButton, transition, reduced } from './util.js';
+import { $, $$, h, LS, ic, toast, confirmBox, promptBox, todayKST, meetInfo, whenText, dday, themeButton, transition, reduced } from './util.js';
 import { st, emit, clearBus, runCleanups, loadBook } from './state.js';
-import { API, gated } from './api.js';
+import { API, api, gated } from './api.js';
 import { loadQs } from './questions.js';
 import { renderPrep } from './prep.js';
 import { renderLive } from './live.js';
@@ -61,7 +61,7 @@ export function refInfo(ref) {
   return null;
 }
 
-/* ---------- 내 노트 (이 기기에만 저장) ---------- */
+/* ---------- 독서 노트 (이 기기에 저장하고, 서버가 v3이면 모임원과 공유) ---------- */
 export const noteOf = (ref) => st.S.notes[ref] || { star: false, memo: '' };
 export function setNote(ref, patch) {
   const S = st.S;
@@ -69,6 +69,50 @@ export function setNote(ref, patch) {
   if (!n.star && !n.memo) delete S.notes[ref]; else S.notes[ref] = n;
   LS.setJ(`bc:${S.id}:notes`, S.notes);
   emit('notes', ref);
+  queueNoteSync(ref);
+}
+
+/* 노트를 모임원과 나누기: 적는 동안은 기다렸다가 잠시 멈추면 서버에 저장한다 */
+const noteTimers = new Map();
+const noteShared = () => !!API && !gated() && st.S && st.S.Q.v >= 3;
+export function queueNoteSync(ref, delay = 1200) {
+  if (!noteShared()) return;
+  clearTimeout(noteTimers.get(ref));
+  noteTimers.set(ref, setTimeout(() => { noteTimers.delete(ref); syncNote(ref); }, delay));
+}
+let askingName = null;
+export async function noteName() {
+  let nm = LS.get('bc:name', '').trim();
+  if (nm) return nm;
+  if (!askingName) {
+    askingName = promptBox('이름', '노트는 모임원 모두와 공유돼요. 다른 사람에게 보일 이름이나 별명을 적어 주세요.')
+      .then((v) => { askingName = null; const x = (v || '').replace(/\s+/g, ' ').trim().slice(0, 20); if (x) LS.set('bc:name', x); return x; });
+  }
+  return askingName;
+}
+async function syncNote(ref) {
+  const S = st.S;
+  if (!S || !noteShared()) return;
+  const id = S.id, n = noteOf(ref);
+  const empty = !n.star && !n.memo;
+  const name = empty ? '' : await noteName();
+  if (!st.S || st.S.id !== id) return;
+  if (!empty && !name) { toast('이름이 없어서 노트를 이 기기에만 저장했어요.'); return; }
+  const j = await api('note_save', { book: id, ref, name, star: !!n.star, memo: n.memo || '' });
+  if (!st.S || st.S.id !== id) return;
+  if (!j.ok) { toast(j.message); return; }
+  const Q = st.S.Q;
+  Q.notes = (Q.notes || []).filter((x) => !(x.mine && x.ref === ref));
+  if (j.item) Q.notes.push(j.item);
+  emit('shared-notes');
+}
+/** 서버가 노트 공유를 지원하게 된 뒤 한 번: 이 기기에만 있던 노트를 올린다 */
+export function uploadLocalNotes() {
+  const S = st.S;
+  if (!noteShared() || LS.get(`bc:${S.id}:notes-up`) === '1') return;
+  const keys = Object.keys(S.notes);
+  LS.set(`bc:${S.id}:notes-up`, '1');
+  keys.forEach((k, i) => queueNoteSync(k, 300 + i * 400));
 }
 
 /* ---------- 책 열기 ---------- */
@@ -109,6 +153,7 @@ export async function openBook(id, mode, anchor) {
       items: okCache ? cache.items : [],
       decks: (okCache && cache.decks) || {},
       recaps: (okCache && cache.recaps) || [],
+      notes: (okCache && cache.notes) || [],
       v: (okCache && cache.v) || 0,
       state: 'idle', msg: '', at: okCache ? cache.at : 0, fromCache: !!okCache,
     },

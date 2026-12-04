@@ -267,7 +267,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .like.pop .ic { animation: heart .45s var(--ease); }
 @keyframes heart { 40% { transform: scale(1.5); } }
 
-/* ---------- 내 노트 ---------- */
+/* ---------- 독서 노트 ---------- */
 .notes { display: grid; gap: 10px; margin-bottom: 18px; }
 .nrow { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
 .nicon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--well); color: var(--brass); }
@@ -275,6 +275,13 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .ntitle small { font: 400 12.5px "Noto Sans KR", sans-serif; color: var(--mute); }
 .ntitle .ic.on { width: 15px; height: 15px; fill: var(--brass); color: var(--brass); }
 .ntitle[disabled] { color: var(--mute); cursor: default; }
+.notes > div, .notes-g { display: grid; gap: 10px; }
+.nwho { display: block; font-weight: 700; font-size: 12.5px; color: var(--brass); margin-bottom: 2px; }
+.memo time { display: block; margin-top: 4px; font-size: 11.5px; color: var(--mute); }
+.memo.me { border-left-color: var(--accent); }
+.nstars { display: inline-flex; align-items: center; gap: 2px; font: 600 13px "Noto Sans KR", sans-serif; color: var(--brass); }
+.nshared { display: grid; gap: 2px; padding-top: 4px; }
+.nshared > b { font-size: 13px; color: var(--mute); }
 .freebox { display: block; }
 .in.free { background-image: repeating-linear-gradient(transparent 0 calc(1.8em - 1px), var(--line) calc(1.8em - 1px) 1.8em); background-position: 0 10px; line-height: 1.8em; }
 
