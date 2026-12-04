@@ -14,10 +14,10 @@
 }
 .dcard::before { content: ""; position: absolute; inset: 12px; border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); border-radius: 18px; pointer-events: none; }
 .dcard::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--accent); }
-.qmark { position: absolute; top: 4px; left: clamp(22px, 4vw, 52px); font: 600 clamp(120px, 16vw, 200px)/1 var(--en); color: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: none; }
+.qmark { position: absolute; top: 4px; left: clamp(22px, 4vw, 52px); font: 900 clamp(110px, 15vw, 190px)/1 var(--sans); color: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: none; }
 .dpart { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: var(--mute); }
-.dpart b { font: 700 15px var(--my); color: var(--brass); }
-.dtext { position: relative; font: 800 clamp(24px, 3.4vw, 42px)/1.42 var(--my); text-wrap: pretty; }
+.dpart b { font: 700 14px var(--sans); letter-spacing: .02em; color: var(--brass); }
+.dtext { position: relative; font: 700 clamp(23px, 3.2vw, 40px)/1.5 var(--sans); letter-spacing: -.03em; text-wrap: pretty; }
 .dtext.long { font-size: clamp(20px, 2.6vw, 32px); }
 .dmeta { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; color: var(--mute); }
 .dcard.done { background: color-mix(in srgb, var(--well) 55%, var(--paper)); }
@@ -43,7 +43,7 @@
 .clock .rf { stroke-width: 6; transition: stroke-dashoffset .3s linear, stroke .3s; }
 .clock .rt { stroke-width: 6; }
 .clock-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center; }
-.clock-in b { font: 600 clamp(44px, 5vw, 58px)/1 var(--en); font-variant-numeric: tabular-nums lining-nums; letter-spacing: .01em; }
+.clock-in b { font: 800 clamp(42px, 4.8vw, 56px)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 .clock-in span { font-size: 13px; color: var(--mute); }
 .timer.over .rf { stroke: var(--brass); }
 .timer.over .clock-in b { color: var(--accent); animation: blink 1.2s steps(2) infinite; }
@@ -66,7 +66,7 @@
 /* 발언자 */
 .picker { display: grid; gap: 12px; }
 .pick-out { min-height: 64px; display: grid; place-items: center; gap: 2px; text-align: center; }
-.pick-name { font: 800 34px/1.2 var(--my); color: var(--mute); }
+.pick-name { font: 800 32px/1.25 var(--sans); letter-spacing: -.03em; color: var(--mute); }
 .pick-name.hit { color: var(--accent); animation: pop-in .4s var(--ease); }
 .order { margin: 0; padding: 0; list-style: none; counter-reset: o; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .order li { counter-increment: o; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 99px; background: var(--well); font-weight: 500; animation: rise .4s var(--ease) both; }
@@ -79,7 +79,7 @@
 .bl li, .padd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); text-align: left; }
 .bl.picked { counter-reset: d; }
 .bl.picked li:not(.none) { counter-increment: d; }
-.bl.picked li:not(.none)::before { content: counter(d); font: 600 20px var(--en); color: var(--brass); min-width: 20px; text-align: center; }
+.bl.picked li:not(.none)::before { content: counter(d); font: 800 17px var(--sans); color: var(--brass); font-variant-numeric: tabular-nums; min-width: 20px; text-align: center; }
 .bl li.none { border-style: dashed; color: var(--mute); font-size: 14px; }
 .bl p { font-size: 14.5px; }
 .bl small { color: var(--mute); font-size: 12px; }
@@ -101,7 +101,7 @@ body.pres .pres-chip {
   display: inline-flex; align-items: center; gap: 10px; justify-self: end; padding: 6px 6px 6px 18px; border-radius: 99px;
   background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh2);
 }
-.pres-chip b { font: 600 26px/1 var(--en); font-variant-numeric: tabular-nums lining-nums; }
+.pres-chip b { font: 800 24px/1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .pres-chip small { color: var(--mute); margin-right: 4px; }
 .pres-chip.over b { color: var(--accent); }
 
@@ -111,18 +111,18 @@ body.pres .pres-chip {
 .log-head h3 { display: flex; align-items: center; gap: 10px; font-size: 28px; }
 .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); gap: 0; }
 .tile { display: grid; justify-items: center; gap: 2px; padding: 4px 16px; border-left: 1px solid var(--line); }
-.tile b { font: 600 34px/1 var(--en); color: var(--accent); font-variant-numeric: lining-nums; }
+.tile b { font: 800 32px/1 var(--sans); letter-spacing: -.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
 .tile span { font-size: 12px; color: var(--mute); white-space: nowrap; }
 .log-sec h4 { font-size: 14px; margin-bottom: 10px; }
 .podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .podium li { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh2); }
 .podium li:first-child { border-color: var(--brass); }
-.podium .rank { font: 600 44px/.9 var(--en); color: var(--brass); }
-.podium p { font: 700 16px/1.55 var(--my); margin-bottom: 6px; }
+.podium .rank { font: 800 40px/.9 var(--sans); letter-spacing: -.04em; color: var(--brass); }
+.podium p { font: 600 16px/1.6 var(--sans); letter-spacing: -.01em; margin-bottom: 6px; }
 .recaps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .recaps li { display: grid; gap: 6px; align-content: start; padding: 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
 .recaps li.mine { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.recaps p { font-family: var(--my); font-weight: 700; }
+.recaps p { font-weight: 600; }
 .recaps small { display: flex; align-items: center; gap: 8px; }
 .stars { display: inline-flex; gap: 1px; }
 .stars i, .stars button { font-style: normal; font-size: 16px; color: var(--line2); border: 0; background: none; padding: 0; }

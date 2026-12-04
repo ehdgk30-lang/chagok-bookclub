@@ -11,7 +11,7 @@
   border-radius: 2px 6px 6px 2px; box-shadow: var(--sh2);
   background: linear-gradient(90deg, rgba(0, 0, 0, .34) 0, rgba(255, 255, 255, .12) 6%, transparent 14%), linear-gradient(135deg, rgba(255, 255, 255, .14), transparent 45%, rgba(0, 0, 0, .22)), var(--accent-src);
 }
-.mini-book span { font: 800 clamp(11px, 1.3vw, 14px)/1.2 var(--my); }
+.mini-book span { font: 800 clamp(11px, 1.3vw, 14px)/1.25 var(--sans); letter-spacing: -.03em; }
 .bk-title h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: clamp(30px, 4.6vw, 48px); }
 .bk-sub { color: var(--mute); font-size: 14px; margin-top: 4px; }
 .bk-when { display: grid; justify-items: end; gap: 2px; font-size: 13px; color: var(--mute); text-align: right; }
@@ -78,7 +78,7 @@ body:not(.mode-prep) .bk-sticky .wrap { grid-template-columns: auto; justify-con
 .ring svg, .clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rt { fill: none; stroke: var(--well); stroke-width: 7; }
 .rf { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .7s var(--ease), stroke .3s; }
-.ring b { font: 600 40px/1 var(--en); }
+.ring b { font: 800 38px/1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .ring b small { font-size: 18px; color: var(--mute); margin-left: 2px; }
 .ring span { font-size: 12px; color: var(--mute); }
 .ring.full .rf { stroke: var(--brass); }
@@ -122,7 +122,7 @@ line.e.fresh.conflict { animation: fade 1s; }
 .map-stage .node { position: absolute; z-index: 1; width: clamp(78px, 25%, 148px); translate: -50% -50%; }
 .node.g0 { --gc: var(--g0); --gb: var(--g0b); } .node.g1 { --gc: var(--g1); --gb: var(--g1b); }
 .node.g2 { --gc: var(--g2); --gb: var(--g2b); } .node.g3 { --gc: var(--g3); --gb: var(--g3b); }
-.node b { font: 800 clamp(13px, 1.5vw, 16px)/1.25 var(--my); color: var(--gc); }
+.node b { font: 700 clamp(13px, 1.5vw, 16px)/1.3 var(--sans); letter-spacing: -.02em; color: var(--gc); }
 .node small { font-size: clamp(10.5px, 1.1vw, 12px); color: var(--mute); line-height: 1.3; }
 .node.g0 { background: var(--gb); }
 .node:hover { transform: scale(1.05); z-index: 3; }
@@ -145,11 +145,11 @@ line.e.fresh.conflict { animation: fade 1s; }
 .extras > b { display: block; font-size: 13px; color: var(--mute); margin-bottom: 8px; }
 .node-chip { --gc: var(--g3); }
 .node-chip.g1 { --gc: var(--g1); } .node-chip.g2 { --gc: var(--g2); } .node-chip.g0 { --gc: var(--g0); }
-.node-chip { color: var(--gc); border-color: color-mix(in srgb, var(--gc) 40%, var(--line)); font-family: var(--my); font-weight: 700; }
+.node-chip { color: var(--gc); border-color: color-mix(in srgb, var(--gc) 40%, var(--line)); font-weight: 700; }
 .node-chip.locked { border-style: dashed; color: var(--mute); }
 .node-chip.sel { background: var(--gc); color: var(--paper); border-color: var(--gc); }
 .pcards { display: grid; gap: 20px; }
-.gname { display: flex; align-items: center; gap: 8px; font: 700 14px "Noto Sans KR", sans-serif; margin-bottom: 10px; }
+.gname { display: flex; align-items: center; gap: 8px; font: 700 14px var(--sans); margin-bottom: 10px; }
 .gname i { width: 10px; height: 10px; border-radius: 3px; background: var(--g3); }
 .gname.g0 i { background: var(--g0); } .gname.g1 i { background: var(--g1); } .gname.g2 i { background: var(--g2); }
 .pgroup-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
@@ -168,7 +168,7 @@ line.e.fresh.conflict { animation: fade 1s; }
 .reveals ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; border-left: 1px solid var(--line2); }
 .reveals li { position: relative; display: grid; gap: 2px; padding-left: 16px; font-size: 14.5px; }
 .reveals li::before { content: ""; position: absolute; left: -4.5px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); }
-.reveals .at { font: 600 14px var(--en); color: var(--brass); letter-spacing: .04em; }
+.reveals .at { font: 700 13px var(--sans); color: var(--brass); letter-spacing: .02em; }
 .reveals li.fresh { animation: rise .6s var(--ease); }
 .reveals li.fresh::before { animation: unlock 1.2s; }
 .rels .chips { margin: 0; }
@@ -177,7 +177,7 @@ line.e.fresh.conflict { animation: fade 1s; }
 .pd-a .btn { flex: 1 1 auto; }
 .pd-empty { display: grid; justify-items: center; gap: 8px; padding: 36px 10px; color: var(--mute); text-align: center; font-size: 14px; }
 .pd-empty .ic { width: 34px; height: 34px; stroke-width: 1.2; color: var(--brass); }
-.pd-empty b { font: 800 17px var(--my); color: var(--ink); }
+.pd-empty b { font: 700 17px var(--sans); color: var(--ink); }
 
 /* ---------- 장면 타임라인 ---------- */
 .rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(82vw, 320px); gap: 16px; overflow-x: auto; padding: 6px 2px 22px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; position: relative; }
@@ -185,7 +185,7 @@ line.e.fresh.conflict { animation: fade 1s; }
 .scene { position: relative; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 10px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh2); outline: 2px solid transparent; outline-offset: 3px; transition: transform .3s var(--ease), box-shadow .3s; }
 .scene:hover { transform: translateY(-3px); box-shadow: var(--sh); }
 .scene header { display: flex; align-items: center; gap: 8px; min-height: 36px; }
-.scene .where { font: 600 17px var(--en); letter-spacing: .03em; color: var(--brass); margin-right: auto; }
+.scene .where { font: 700 15px var(--sans); letter-spacing: .01em; color: var(--brass); margin-right: auto; }
 .keytag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--accent); }
 .keytag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .scene.key { border-top: 3px solid var(--accent); }
@@ -199,15 +199,15 @@ line.e.fresh.conflict { animation: fade 1s; }
 .scene.fresh { animation: rise .6s var(--ease) both, unlock 1.4s .2s; }
 .scene.flash { animation: flash 1.4s; }
 .scene.ghost { align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 180px; border-style: dashed; background: none; box-shadow: none; color: var(--mute); font-size: 14px; }
-.scene.ghost b { font-family: var(--my); color: var(--ink); }
+.scene.ghost b { font-weight: 700; color: var(--ink); }
 
 /* ---------- 비소설 ---------- */
 .chapters { display: grid; gap: 10px; }
 .chap { border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
 .chap summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
 .chap summary::-webkit-details-marker { display: none; }
-.chap .at { font: 600 15px var(--en); color: var(--brass); flex: none; }
-.chap summary b { flex: 1; font-family: var(--my); }
+.chap .at { font: 700 14px var(--sans); font-variant-numeric: tabular-nums; color: var(--brass); flex: none; }
+.chap summary b { flex: 1; font-weight: 700; letter-spacing: -.01em; }
 .chap.locked { border-style: dashed; background: none; color: var(--mute); }
 .chap.locked summary { cursor: default; }
 .chap-b { padding: 0 16px 16px; display: grid; gap: 8px; font-size: 15px; }
@@ -218,7 +218,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .concepts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .concept { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; box-shadow: var(--sh2); transition: transform .3s var(--ease); }
 .concept:hover { transform: translateY(-3px); }
-.concept b { font-family: var(--my); font-size: 16px; }
+.concept b { font-weight: 700; font-size: 16px; }
 .concept small { color: var(--mute); }
 .concept.locked { border-style: dashed; background: none; box-shadow: none; color: var(--mute); cursor: default; }
 .concept.fresh { animation: unlock 1.2s; }
@@ -226,9 +226,9 @@ details[open] > summary .chev { transform: rotate(180deg); }
 /* ---------- 읽기 길잡이 ---------- */
 .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-top: 14px; }
 .guide article { display: grid; gap: 6px; align-content: start; padding: 20px; background: var(--paper); }
-.guide .num { font: 600 24px/1 var(--en); color: var(--brass); }
+.guide .num { font: 800 22px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--brass); }
 .guide p { font-size: 14.5px; color: var(--mute); }
-.sec .foot { margin-top: 12px; font-size: 14px; color: var(--mute); font-style: italic; }
+.sec .foot { margin-top: 12px; font-size: 14px; color: var(--mute); }
 .names { margin-top: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); padding: 0 18px; }
 .names summary { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; }
 .names summary::-webkit-details-marker { display: none; }
@@ -236,7 +236,7 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .names > p { font-size: 14.5px; margin-bottom: 12px; }
 .names dl { margin: 0 0 16px; display: grid; gap: 0; }
 .names dl > div { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--line); }
-.names dt { font: 800 15px var(--my); }
+.names dt { font: 700 15px var(--sans); }
 .names dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .names dd span { font-size: 13px; padding: 1px 9px; border-radius: 99px; background: var(--well); }
 
@@ -246,8 +246,8 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .qg.cur { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .qg summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 18px; cursor: pointer; list-style: none; }
 .qg summary::-webkit-details-marker { display: none; }
-.qg summary b { font: 800 17px var(--my); }
-.qg summary .n { font: 600 17px var(--en); color: var(--brass); margin-right: auto; }
+.qg summary b { font: 700 17px var(--sans); letter-spacing: -.02em; }
+.qg summary .n { font: 700 15px var(--sans); font-variant-numeric: tabular-nums; color: var(--brass); margin-right: auto; }
 .ql { list-style: none; margin: 0; padding: 0; }
 .qg .ql { border-top: 1px solid var(--line); }
 .q { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; padding: 14px 18px; border-bottom: 1px solid var(--line); }
@@ -271,15 +271,15 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .notes { display: grid; gap: 10px; margin-bottom: 18px; }
 .nrow { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
 .nicon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--well); color: var(--brass); }
-.ntitle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0; border: 0; background: none; font: 800 16px var(--my); cursor: pointer; text-align: left; }
-.ntitle small { font: 400 12.5px "Noto Sans KR", sans-serif; color: var(--mute); }
+.ntitle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0; border: 0; background: none; font: 700 16px var(--sans); letter-spacing: -.01em; cursor: pointer; text-align: left; }
+.ntitle small { font: 500 12.5px var(--sans); color: var(--mute); }
 .ntitle .ic.on { width: 15px; height: 15px; fill: var(--brass); color: var(--brass); }
 .ntitle[disabled] { color: var(--mute); cursor: default; }
 .notes > div, .notes-g { display: grid; gap: 10px; }
 .nwho { display: block; font-weight: 700; font-size: 12.5px; color: var(--brass); margin-bottom: 2px; }
 .memo time { display: block; margin-top: 4px; font-size: 11.5px; color: var(--mute); }
 .memo.me { border-left-color: var(--accent); }
-.nstars { display: inline-flex; align-items: center; gap: 2px; font: 600 13px "Noto Sans KR", sans-serif; color: var(--brass); }
+.nstars { display: inline-flex; align-items: center; gap: 2px; font: 600 13px var(--sans); color: var(--brass); }
 .nshared { display: grid; gap: 2px; padding-top: 4px; }
 .nshared > b { font-size: 13px; color: var(--mute); }
 .freebox { display: block; }
