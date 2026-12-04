@@ -6,8 +6,9 @@ import { lab, partTitle, inMeet, allQuestions, findQuestion, refInfo } from './b
 import { saveCache } from './questions.js';
 
 const DEF_STAGES = {
-  fiction: [['여는 이야기', '여는 질문으로 한 바퀴', 10], ['인물 이야기', '관계도 보며 인물 정리', 15], ['주제 토론', '고른 질문으로 토론', 45], ['마무리', '한 사람씩 한마디', 10]],
-  nonfiction: [['여는 이야기', '여는 질문으로 한 바퀴', 10], ['핵심 내용 정리', '장별 요약과 개념 정리', 15], ['주제 토론', '고른 질문으로 토론', 45], ['마무리', '한 사람씩 한마디', 10]],
+  // 기본 진행표: 모두 2시간(120분)
+  fiction: [['여는 이야기', '여는 질문으로 한 바퀴', 15], ['인물 이야기', '관계도 보며 인물 정리', 20], ['주제 토론', '고른 질문으로 토론', 70], ['마무리', '한 사람씩 한마디', 15]],
+  nonfiction: [['여는 이야기', '여는 질문으로 한 바퀴', 15], ['핵심 내용 정리', '장별 요약과 개념 정리', 20], ['주제 토론', '고른 질문으로 토론', 70], ['마무리', '한 사람씩 한마디', 15]],
 };
 const fmt = (sec) => { const s = Math.abs(Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -69,7 +70,7 @@ export function renderLive(root) {
   /* ----- 타이머 상태 ----- */
   const stages = (Array.isArray(B.timerStages) && B.timerStages.length ? B.timerStages.map((s) => [s.title, s.desc || '', s.min]) : DEF_STAGES[B.type] || DEF_STAGES.fiction);
   let mins = stages.map((s) => s[2]);
-  const sm = LS.json(`bc:${S.id}:mins`, null);
+  const sm = LS.json(`bc:${S.id}:mins120`, null);
   if (Array.isArray(sm) && sm.length === stages.length) mins = sm.map((x) => Math.max(1, Math.min(180, Math.round(+x) || 1)));
   const tKey = `bc:${S.id}:timer2`;
   let T = LS.json(tKey, null);
@@ -237,7 +238,7 @@ export function renderLive(root) {
   }
   function setMin(i, v) {
     mins[i] = Math.max(1, Math.min(180, mins[i] === 1 && v > 1 ? 5 : v));
-    LS.setJ(`bc:${S.id}:mins`, mins);
+    LS.setJ(`bc:${S.id}:mins120`, mins);
     T.rang = false;
     buildTimer();
   }
