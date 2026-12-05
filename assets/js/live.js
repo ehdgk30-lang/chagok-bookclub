@@ -17,10 +17,25 @@ const deckKey = () => `bc:${st.S.id}:deck:${st.S.info.m.no}`;
 /** 이 회차에서 다룰 수 있는 질문인가 (여는 질문·마무리 질문 포함) */
 const inScope = (q) => q.part === 0 || q.part === 99 || (st.S.info.past ? true : q.part <= st.S.info.upTo);
 
+/** 이야기 순서: 여는 질문 → 1부 → … → 에필로그 → 마무리 질문 */
+const storyOrder = (q) => (q.part === 0 ? -1 : q.part === 99 ? 999 : q.part);
+/** 덱(ids)에 질문을 이야기 순서 자리에 끼워 넣는다. 같은 부 안에서는 담은 순서대로 뒤에 붙는다. */
+function insertByStory(ids, id) {
+  const q = findQuestion(id);
+  if (!q) return [...ids, id];
+  const k = storyOrder(q);
+  const at = ids.findIndex((x) => { const o = findQuestion(x); return o && storyOrder(o) > k; });
+  return at < 0 ? [...ids, id] : [...ids.slice(0, at), id, ...ids.slice(at)];
+}
+function sortByStory(ids) {
+  return ids.map((id, i) => ({ id, i, k: (findQuestion(id) ? storyOrder(findQuestion(id)) : 1e9) }))
+    .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.id);
+}
+
 function autoDeck() {
   const S = st.S, no = S.info.m.no;
   const fit = (q) => q.part === 0 || q.part === 99 || inMeet(q.part, no);
-  const order = (q) => (q.part === 0 ? -1 : q.part === 99 ? 999 : q.part);
+  const order = storyOrder;
   let pool = allQuestions(false).filter(fit);
   if (!pool.length) pool = allQuestions(true).filter((q) => q.sample && fit(q));
   return pool.sort((a, b) => order(a) - order(b) || b.likes - a.likes).map((q) => q.id);
@@ -171,7 +186,7 @@ export function renderLive(root) {
     const picked = h('ol', { class: 'bl picked' });
     const pool = h('div', { class: 'bl pool' });
     const count = h('b');
-    const order = (q) => (q.part === 0 ? -1 : q.part === 99 ? 999 : q.part);
+    const order = storyOrder;
     function paint() {
       count.textContent = `${ids.length}개`;
       picked.replaceChildren(...ids.map((id, i) => {
@@ -187,7 +202,7 @@ export function renderLive(root) {
       if (!ids.length) picked.append(h('li', { class: 'none', text: '아래 목록에서 + 를 눌러 담아 주세요.' }));
       const rest = allQuestions(true).filter((q) => inScope(q) && !ids.includes(q.id))
         .sort((a, b) => (a.sample ? 1 : 0) - (b.sample ? 1 : 0) || order(a) - order(b) || b.likes - a.likes);
-      pool.replaceChildren(...rest.map((q) => h('button', { type: 'button', class: 'padd' + (q.sample ? ' sample' : ''), onclick: () => { ids.push(q.id); paint(); } },
+      pool.replaceChildren(...rest.map((q) => h('button', { type: 'button', class: 'padd' + (q.sample ? ' sample' : ''), onclick: () => { ids = insertByStory(ids, q.id); paint(); } },
         ic('plus'), h('div', { class: 'grow' }, h('small', { text: `${partTitle(q.part)} · ${q.sample ? '예시' : q.name}${q.sample ? '' : ` · ♥ ${q.likes}`}` }), h('p', { text: q.question })))));
       if (!rest.length) pool.append(h('p', { class: 'mute', text: '담을 수 있는 질문을 모두 담았어요.' }));
     }
@@ -197,6 +212,7 @@ export function renderLive(root) {
         h('div', { class: 'row between' }, h('h4', null, '덱에 담은 질문 ', count),
           h('div', { class: 'row' },
             h('button', { class: 'lnk', type: 'button', onclick: () => { ids = autoDeck(); paint(); } }, ic('shuffle'), '자동으로 채우기'),
+            h('button', { class: 'lnk', type: 'button', onclick: () => { ids = sortByStory(ids); paint(); toast('이야기 순서로 정렬했어요.'); } }, ic('list'), '이야기 순서로'),
             h('button', { class: 'lnk', type: 'button', onclick: () => { ids = []; paint(); } }, ic('trash'), '비우기'))),
         picked,
         h('h4', { text: '담을 수 있는 질문' }), pool,
