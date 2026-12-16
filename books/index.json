@@ -44,6 +44,24 @@
    "authorEn": "Dostoevsky"
   },
   {
+   "id": "chekhov-stories",
+   "title": "체호프 단편선",
+   "author": "안톤 체호프",
+   "type": "fiction",
+   "authorEn": "Chekhov",
+   "color": "#2f4a3a",
+   "meetings": [
+    {
+     "no": 1,
+     "date": "2026-12-12",
+     "upTo": 10,
+     "time": "",
+     "range": "전체 (단편 10편)",
+     "place": "카톡 공지 참고"
+    }
+   ]
+  },
+  {
    "id": "myth-of-sisyphus",
    "title": "시지프 신화",
    "author": "알베르 카뮈",
