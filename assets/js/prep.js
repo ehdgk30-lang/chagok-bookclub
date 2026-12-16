@@ -48,7 +48,7 @@ function goRef(ref) {
 
 /* ---------- 이번 모임 ---------- */
 function meetSection() {
-  const S = st.S, { info } = S, m = info.m;
+  const S = st.S, { info, B } = S, m = info.m;
   const sec = h('section', { class: 'sec', id: 's-meet' });
   function paint() {
     if (info.past) {
@@ -65,7 +65,7 @@ function meetSection() {
     const starred = Object.entries(S.notes).some(([k, n]) => n.star || (n.memo && !isFree(k)));
     const items = [
       { ok: S.L >= info.upTo, text: `${lab(info.upTo)}까지 읽기`, hint: m.range || '', act: '다 읽었어요', fn: () => setLevel(info.upTo, true) },
-      { ok: starred, text: '이야기하고 싶은 장면·인물에 책갈피', hint: '별을 누르거나 메모를 남겨요', act: '장면 보기', fn: () => scrollToId($('#s-scenes') ? 's-scenes' : 's-people') },
+      { ok: starred, text: B.type === 'nonfiction' ? '이야기하고 싶은 대목·개념에 책갈피' : '이야기하고 싶은 장면·인물에 책갈피', hint: '별을 누르거나 메모를 남겨요', act: B.type === 'nonfiction' ? '대목 보기' : '장면 보기', fn: () => scrollToId($('#s-scenes') ? 's-scenes' : 's-people') },
       { ok: mineQ, text: '토론 질문 1개 올리기', hint: '짧은 물음 하나면 충분해요', act: '질문 쓰기', fn: () => openWrite() },
       { ok: liked, text: '다른 사람 질문에 공감 누르기', hint: '공감 많은 질문부터 다뤄요', act: '질문 보기', fn: () => scrollToId('s-talk') },
     ];

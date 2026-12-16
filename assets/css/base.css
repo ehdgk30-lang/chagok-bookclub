@@ -35,6 +35,8 @@
   --barh: 120px;
   --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px);
 }
+/* 홈처럼 구역마다 책 색(--accent-src)을 바꾸는 곳에서도 파생 색을 다시 계산한다 */
+.hero, .ribbon-sec { --accent: light-dark(var(--accent-src), color-mix(in srgb, var(--accent-src) 45%, #fff)); --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--paper)); }
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 

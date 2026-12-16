@@ -42,6 +42,32 @@
     }
    ],
    "authorEn": "Dostoevsky"
+  },
+  {
+   "id": "myth-of-sisyphus",
+   "title": "시지프 신화",
+   "author": "알베르 카뮈",
+   "type": "nonfiction",
+   "color": "#2f4858",
+   "authorEn": "Camus",
+   "meetings": [
+    {
+     "no": 1,
+     "date": "2026-12-19",
+     "upTo": 1,
+     "time": "11:00",
+     "range": "부조리한 논증 (부조리와 자살 ~ 부조리한 자유)",
+     "place": "카톡 공지 참고"
+    },
+    {
+     "no": 2,
+     "date": "2026-12-26",
+     "upTo": 5,
+     "time": "11:00",
+     "range": "부조리한 인간 ~ 시지프 신화, 부록 카프카론",
+     "place": "카톡 공지 참고"
+    }
+   ]
   }
  ]
 }
